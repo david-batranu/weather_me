@@ -79,21 +79,21 @@ export function SettingsModal({
 
           {/* Language Selector */}
           <div className="rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Languages className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
-                <div>
+                <div className="min-w-0">
                   <p className="font-bold text-[var(--text-primary)]">{str.language}</p>
                   <p className="text-[11px] text-[var(--text-secondary)]">{str.languageDesc}</p>
                 </div>
               </div>
-              <div className="flex overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]">
+              <div className="flex shrink-0 overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]">
                 {(['en', 'ro'] as const).map((lng) => (
                   <button
                     key={lng}
                     type="button"
                     onClick={() => onChange({ ...settings, language: lng })}
-                    className={`px-3 py-1 font-bold uppercase ${
+                    className={`whitespace-nowrap px-3 py-1 font-bold uppercase ${
                       settings.language === lng
                         ? 'bg-[var(--accent-primary)] text-white'
                         : 'text-[var(--text-secondary)]'
@@ -108,34 +108,34 @@ export function SettingsModal({
 
           {/* Theme Toggle */}
           <div className="rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <p className="font-bold text-[var(--text-primary)]">{str.appearance}</p>
                 <p className="text-[11px] text-[var(--text-secondary)]">{str.appearanceDesc}</p>
               </div>
-              <div className="flex overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]">
+              <div className="flex shrink-0 overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]">
                 <button
                   type="button"
                   onClick={() => onChange({ ...settings, theme: 'light' })}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 font-bold ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 font-bold ${
                     settings.theme === 'light'
                       ? 'bg-[var(--accent-warm)] text-[#2B2D31]'
                       : 'text-[var(--text-secondary)]'
                   }`}
                 >
-                  <Sun className="h-3 w-3" />
+                  <Sun className="h-3 w-3 shrink-0" />
                   {str.light}
                 </button>
                 <button
                   type="button"
                   onClick={() => onChange({ ...settings, theme: 'dark' })}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 font-bold ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 font-bold ${
                     settings.theme === 'dark'
                       ? 'bg-[var(--accent-primary)] text-white'
                       : 'text-[var(--text-secondary)]'
                   }`}
                 >
-                  <Moon className="h-3 w-3" />
+                  <Moon className="h-3 w-3 shrink-0" />
                   {str.dark}
                 </button>
               </div>
