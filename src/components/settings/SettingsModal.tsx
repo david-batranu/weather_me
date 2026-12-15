@@ -106,8 +106,46 @@ export function SettingsModal({
             </div>
           </div>
 
-          {/* Theme Toggle */}
+          {/* Design System Toggle */}
           <div className="rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-[var(--text-primary)]">{str.designStyle}</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">{str.designStyleDesc}</p>
+              </div>
+              <div className="flex shrink-0 overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]">
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...settings, design: 'classic' })}
+                  className={`whitespace-nowrap px-3 py-1 font-bold transition ${
+                    settings.design === 'classic'
+                      ? 'bg-[var(--accent-primary)] text-white'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {str.designClassic}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...settings, design: 'lcars' })}
+                  className={`whitespace-nowrap px-3 py-1 font-mono font-bold tracking-wider transition ${
+                    settings.design === 'lcars'
+                      ? 'bg-[#FF9933] text-[#060A10]'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {str.designLcars}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Theme Toggle */}
+          <div
+            className={`rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3.5 transition-opacity ${
+              settings.design === 'lcars' ? 'pointer-events-none opacity-45' : ''
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-[var(--text-primary)]">{str.appearance}</p>

@@ -3,6 +3,9 @@
 @layer base {
   :root {
     color-scheme: light;
+    --font-sans: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-display: 'Antonio', 'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --bg-canvas: #EBF0F3;
     --bg-card: #FFFFFF;
     --bg-inset: #EBF0F3;
@@ -33,12 +36,32 @@
     --grid-line: rgba(148, 163, 184, 0.08);
   }
 
+  :root[data-design="lcars"] {
+    color-scheme: dark;
+    --bg-canvas: #060A10;
+    --bg-card: #0D1522;
+    --bg-inset: #09101B;
+    --text-primary: #E6F0FF;
+    --text-secondary: #7E97B8;
+    --border-ink: #2B4263;
+    --shadow-ink: #03060A;
+    --accent-primary: #77B5FE;
+    --accent-sage: #34D399;
+    --accent-brick: #FF9933;
+    --accent-warm: #FF9933;
+    --grid-line: rgba(119, 181, 254, 0.08);
+  }
+
   body {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     overscroll-behavior-y: contain;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
   }
+}
+
+.font-mono {
+  font-family: var(--font-mono);
 }
 
 .iso-paper-bg {
@@ -56,6 +79,25 @@
   box-shadow: 4px 4px 0 var(--shadow-ink);
 }
 
+:root[data-design="lcars"] .card-ink {
+  border: 1.5px solid #2B4263;
+  border-left: 5px solid #FF9933;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 24px rgba(119, 181, 254, 0.06), inset 0 1px 0 rgba(119, 181, 254, 0.1);
+}
+
+:root[data-design="lcars"] .card-ink:nth-of-type(even) {
+  border-left-color: #77B5FE;
+}
+
+:root[data-design="lcars"] h1,
+:root[data-design="lcars"] h2,
+:root[data-design="lcars"] .lcars-heading {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .btn-primary-ink {
   background-color: var(--accent-primary);
   color: #ffffff;
@@ -63,11 +105,24 @@
   border-radius: 0.5rem;
 }
 
+:root[data-design="lcars"] .btn-primary-ink {
+  background-color: #FF9933;
+  color: #060A10;
+  border-color: #FF9933;
+  font-weight: 700;
+}
+
 .btn-secondary-ink {
   background-color: var(--bg-card);
   color: var(--text-primary);
   border: 1.5px solid var(--border-ink);
   border-radius: 0.5rem;
+}
+
+:root[data-design="lcars"] .btn-secondary-ink {
+  background-color: #09101B;
+  color: #77B5FE;
+  border: 1.5px solid #2B4263;
 }
 
 .no-scrollbar::-webkit-scrollbar {

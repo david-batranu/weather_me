@@ -56,6 +56,7 @@ export function getDefaultSettings(): UserSettings {
     navigator.language?.toLowerCase().startsWith('ro');
 
   return {
+    design: 'classic',
     theme: 'system',
     language: prefersRo ? 'ro' : 'en',
     tempUnit: 'C',
