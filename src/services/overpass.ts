@@ -519,6 +519,27 @@ export async function fetchMicroMapScene(
   }
 
   const parsed = elements ? parseOsmElements(elements, targetLat, targetLon, displayRadius) : null;
+  if (parsed && landmark?.landmarkName === 'Eiffel Tower') {
+    // Replace raw OSM Eiffel Tower building:part bunkers with a crisp 2.5D Eiffel Tower silhouette
+    // while keeping all real Champ de Mars paths, gardens, ponds, and trees around it.
+    parsed.buildings = parsed.buildings.filter((b) => Math.hypot(b.center.x, b.center.y) > 75);
+    parsed.buildings.push({
+      id: 'eiffel-tower-landmark',
+      polygon: [
+        { x: -16, y: -16 },
+        { x: 16, y: -16 },
+        { x: 16, y: 16 },
+        { x: -16, y: 16 },
+      ],
+      height: 68,
+      levels: 3,
+      color: '#8C7A6B',
+      roofColor: '#6E5F53',
+      roofType: 'eiffel',
+      center: { x: 0, y: 0 },
+      hasAwning: false,
+    });
+  }
   const scene: MicroMapScene = parsed
     ? {
         ...parsed,

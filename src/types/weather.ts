@@ -141,7 +141,7 @@ export interface DioramaBuilding {
   levels: number;
   color: string;
   roofColor: string;
-  roofType: 'flat' | 'pitched' | 'dome' | 'spire' | 'tower';
+  roofType: 'flat' | 'pitched' | 'dome' | 'spire' | 'tower' | 'eiffel';
   center: Point2D;
   hasAwning?: boolean;
   awningColor?: string;

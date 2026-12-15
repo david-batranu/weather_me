@@ -13,7 +13,7 @@ const KEYS = {
   SETTINGS: 'wm:settings:v1',
   FORECAST_PREFIX: 'wm:forecast:v1:',
   AQ_PREFIX: 'wm:aq:v1:',
-  SCENE_PREFIX: 'wm:scene:v5:',
+  SCENE_PREFIX: 'wm:scene:v6:',
   HAS_PICKED_LOCATION: 'wm:has_picked_location:v1',
 };
 

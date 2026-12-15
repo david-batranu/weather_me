@@ -667,12 +667,108 @@ export function IsometricDiorama({
         const { b } = item;
         if (b.polygon.length < 3) continue;
 
+        // Custom crisp 2.5D Ligne-Claire Eiffel Tower silhouette
+        if (b.roofType === 'eiffel') {
+          const baseC = projectIso(b.center.x, b.center.y, 0, cfg);
+          const towerH = R * 0.72 * cfg.scale;
+          const halfBase = 17 * R * 0.01 * cfg.scale;
+          const deck1Y = baseC.y - towerH * 0.28;
+          const deck2Y = baseC.y - towerH * 0.52;
+          const tipY = baseC.y - towerH;
+          const deck1W = halfBase * 0.62;
+          const deck2W = halfBase * 0.36;
+          const ironFill = isLightMode ? '#8C7A6B' : '#64748B';
+          const ironDark = isLightMode ? '#6E5F53' : '#475569';
+
+          ctx.save();
+          // Ground shadow
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+          ctx.beginPath();
+          ctx.ellipse(baseC.x, baseC.y + 2, halfBase * 1.1, halfBase * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Lower 4-leg flared lattice with open arch underneath
+          ctx.fillStyle = ironFill;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(baseC.x - halfBase, baseC.y);
+          ctx.quadraticCurveTo(baseC.x - halfBase * 0.72, (baseC.y + deck1Y) * 0.5, baseC.x - deck1W, deck1Y);
+          ctx.lineTo(baseC.x + deck1W, deck1Y);
+          ctx.quadraticCurveTo(baseC.x + halfBase * 0.72, (baseC.y + deck1Y) * 0.5, baseC.x + halfBase, baseC.y);
+          ctx.lineTo(baseC.x + halfBase * 0.52, baseC.y);
+          ctx.arc(baseC.x, baseC.y, halfBase * 0.52, 0, Math.PI, true);
+          ctx.lineTo(baseC.x - halfBase, baseC.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Mid section (deck 1 -> deck 2)
+          ctx.fillStyle = ironDark;
+          ctx.beginPath();
+          ctx.moveTo(baseC.x - deck1W * 0.9, deck1Y);
+          ctx.lineTo(baseC.x - deck2W, deck2Y);
+          ctx.lineTo(baseC.x + deck2W, deck2Y);
+          ctx.lineTo(baseC.x + deck1W * 0.9, deck1Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Upper slender spire (deck 2 -> tip)
+          ctx.fillStyle = ironFill;
+          ctx.beginPath();
+          ctx.moveTo(baseC.x - deck2W * 0.85, deck2Y);
+          ctx.quadraticCurveTo(baseC.x - deck2W * 0.3, (deck2Y + tipY) * 0.5, baseC.x - 1.5, tipY + 6);
+          ctx.lineTo(baseC.x + 1.5, tipY + 6);
+          ctx.quadraticCurveTo(baseC.x + deck2W * 0.3, (deck2Y + tipY) * 0.5, baseC.x + deck2W * 0.85, deck2Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Lattice cross-bracing lines
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(baseC.x - deck1W * 0.8, deck1Y);
+          ctx.lineTo(baseC.x + deck2W * 0.8, deck2Y);
+          ctx.moveTo(baseC.x + deck1W * 0.8, deck1Y);
+          ctx.lineTo(baseC.x - deck2W * 0.8, deck2Y);
+          ctx.stroke();
+
+          // Observation decks
+          ctx.fillStyle = isLightMode ? '#D8E4EC' : '#94A3B8';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.roundRect(baseC.x - deck1W * 1.08, deck1Y - 3, deck1W * 2.16, 4.5, 1.5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(baseC.x - deck2W * 1.15, deck2Y - 2.5, deck2W * 2.3, 4, 1.5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Summit antenna & beacon
+          ctx.beginPath();
+          ctx.moveTo(baseC.x, tipY + 6);
+          ctx.lineTo(baseC.x, tipY - 3);
+          ctx.stroke();
+          if (!isLightMode) {
+            ctx.fillStyle = '#F2C14E';
+            ctx.beginPath();
+            ctx.arc(baseC.x, tipY - 3, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          continue;
+        }
+
+        const visualH = Math.min(b.height, R * 0.52);
         const rawBase = b.polygon.map((p) => projectIso(p.x, p.y, 0, cfg));
         const isClockwise = signedArea(rawBase) > 0;
         const orderedPoly = isClockwise ? b.polygon : [...b.polygon].reverse();
 
         const basePts = orderedPoly.map((p) => projectIso(p.x, p.y, 0, cfg));
-        const topPts = orderedPoly.map((p) => projectIso(p.x, p.y, b.height, cfg));
+        const topPts = orderedPoly.map((p) => projectIso(p.x, p.y, visualH, cfg));
 
         // Collect & depth-sort front-facing walls back-to-front (fixes concave/L-shaped overlaps)
         const walls: Array<{
@@ -715,7 +811,7 @@ export function IsometricDiorama({
 
           drawPolygon(ctx, [p1, p2, t2, t1], wallFill, INK, 1.15);
 
-          if (wallLen > 12 && b.levels >= 1) {
+          if (wallLen > 12 && b.levels >= 1 && b.roofType !== 'tower') {
             const cols = Math.max(1, Math.min(7, Math.floor(wallLen / 9)));
             const rows = Math.max(1, Math.min(6, b.levels));
             const startRow = b.hasAwning && rows > 1 ? 1 : 0;
@@ -767,7 +863,7 @@ export function IsometricDiorama({
         // Concave-safe roof & landmark superstructure rendering
         const roofFill = isSnowy ? '#f8fafc' : isLightMode ? b.roofColor : shadeHex(b.roofColor, 0.55);
         if (b.roofType === 'pitched') {
-          const apex = projectIso(b.center.x, b.center.y, b.height + 3.4, cfg);
+          const apex = projectIso(b.center.x, b.center.y, visualH + 3.4, cfg);
           for (let i = 0; i < topPts.length; i++) {
             const next = (i + 1) % topPts.length;
             const shade = i % 2 === 0 ? roofFill : shadeHex(roofFill, 0.88);
@@ -775,7 +871,7 @@ export function IsometricDiorama({
           }
         } else if (b.roofType === 'dome') {
           drawPolygon(ctx, topPts, roofFill, INK, 1.15);
-          const cTop = projectIso(b.center.x, b.center.y, b.height + 0.5, cfg);
+          const cTop = projectIso(b.center.x, b.center.y, visualH + 0.5, cfg);
           const domeR = Math.max(6, Math.min(18, (Math.abs(topPts[1].x - topPts[0].x) || 14) * 0.48));
           ctx.save();
           ctx.fillStyle = roofFill;
@@ -793,14 +889,14 @@ export function IsometricDiorama({
           ctx.stroke();
           ctx.restore();
         } else if (b.roofType === 'spire') {
-          const apex = projectIso(b.center.x, b.center.y, b.height + 9.5, cfg);
+          const apex = projectIso(b.center.x, b.center.y, visualH + 9.5, cfg);
           for (let i = 0; i < topPts.length; i++) {
             const next = (i + 1) % topPts.length;
             const shade = i % 2 === 0 ? roofFill : shadeHex(roofFill, 0.82);
             drawPolygon(ctx, [topPts[i], topPts[next], apex], shade, INK, 1.05);
           }
           if (b.hasClock) {
-            const clockPt = projectIso(b.center.x, b.center.y, b.height - 2.2, cfg);
+            const clockPt = projectIso(b.center.x, b.center.y, visualH - 2.2, cfg);
             ctx.save();
             ctx.fillStyle = isLightMode ? '#ffffff' : '#F2C14E';
             ctx.strokeStyle = INK;
@@ -817,11 +913,11 @@ export function IsometricDiorama({
             projectIso(
               b.center.x + (p.x - b.center.x) * 0.45,
               b.center.y + (p.y - b.center.y) * 0.45,
-              b.height + 7,
+              visualH + 7,
               cfg,
             ),
           );
-          const apex = projectIso(b.center.x, b.center.y, b.height + 16, cfg);
+          const apex = projectIso(b.center.x, b.center.y, visualH + 16, cfg);
           for (let i = 0; i < topPts.length; i++) {
             const next = (i + 1) % topPts.length;
             drawPolygon(ctx, [topPts[i], topPts[next], midPts[next], midPts[i]], b.color, INK, 0.9);
