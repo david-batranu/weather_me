@@ -11,7 +11,6 @@ interface IsometricDioramaProps {
   ecoMode: boolean;
   locationName: string;
   theme: 'light' | 'dark';
-  design?: 'classic' | 'lcars';
   lang: Lang;
   onToggleEcoMode?: () => void;
 }
@@ -227,7 +226,6 @@ export function IsometricDiorama({
   ecoMode,
   locationName,
   theme,
-  design = 'classic',
   lang,
   onToggleEcoMode,
 }: IsometricDioramaProps) {
@@ -236,9 +234,7 @@ export function IsometricDiorama({
   const str = getStrings(lang);
 
   const weatherInfo = getWeatherInfo(current.weatherCode);
-  const isLcars = design === 'lcars';
-  const isLightMode = !isLcars && theme === 'light';
-  const strokeInk = isLcars ? '#77B5FE' : INK;
+  const isLightMode = theme === 'light';
   const isSnowy = weatherInfo.category === 'snow' || current.temperature <= 0;
   const isRainy =
     weatherInfo.category === 'rain' ||
@@ -325,16 +321,12 @@ export function IsometricDiorama({
       const ry = R * 0.61 * baseScale;
       const slabDepth = 11 * (R / 50) * baseScale;
 
-      // 1. Crisp Canvas Ice (#EBF0F3), Night Canvas (#131922), or LCARS (#060A10) backdrop + subtle isometric grid
-      ctx.fillStyle = isLcars ? '#060A10' : isLightMode ? '#EBF0F3' : '#131922';
+      // 1. Crisp Canvas Ice (#EBF0F3) or Night Canvas (#131922) backdrop + subtle isometric grid
+      ctx.fillStyle = isLightMode ? '#EBF0F3' : '#131922';
       ctx.fillRect(0, 0, width, height);
 
       ctx.save();
-      ctx.strokeStyle = isLcars
-        ? 'rgba(119, 181, 254, 0.11)'
-        : isLightMode
-          ? 'rgba(106, 123, 136, 0.14)'
-          : 'rgba(148, 163, 184, 0.08)';
+      ctx.strokeStyle = isLightMode ? 'rgba(106, 123, 136, 0.14)' : 'rgba(148, 163, 184, 0.08)';
       ctx.lineWidth = 0.8;
       const step = 28;
       for (let gx = -height * 2; gx < width + height * 2; gx += step) {
@@ -350,86 +342,60 @@ export function IsometricDiorama({
       }
       ctx.restore();
 
-      // Night stars & crescent moon in Dark Mode (subtle telemetry starfield in LCARS)
+      // Night stars & crescent moon in Dark Mode
       if (!isLightMode) {
-        ctx.fillStyle = isLcars ? 'rgba(119, 181, 254, 0.35)' : 'rgba(230, 237, 243, 0.7)';
+        ctx.fillStyle = 'rgba(230, 237, 243, 0.7)';
         for (let i = 0; i < 20; i++) {
           const sx = ((i * 73) % (width - 24)) + 12;
           const sy = ((i * 37) % (height * 0.32)) + 12;
           ctx.fillRect(sx, sy, 1.5, 1.5);
         }
-        if (!isLcars) {
-          ctx.fillStyle = '#F2C14E';
-          ctx.beginPath();
-          ctx.arc(width * 0.86, 54, 13, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#131922';
-          ctx.beginPath();
-          ctx.arc(width * 0.86 + 5, 51, 11, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.fillStyle = '#F2C14E';
+        ctx.beginPath();
+        ctx.arc(width * 0.86, 54, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#131922';
+        ctx.beginPath();
+        ctx.arc(width * 0.86 + 5, 51, 11, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // 2. Outer 50m measurement ring & ground shadow
       ctx.save();
-      ctx.fillStyle = isLcars
-        ? 'rgba(119, 181, 254, 0.08)'
-        : isLightMode
-          ? 'rgba(15, 23, 42, 0.14)'
-          : 'rgba(11, 15, 21, 0.55)';
+      ctx.fillStyle = isLightMode ? 'rgba(15, 23, 42, 0.14)' : 'rgba(11, 15, 21, 0.55)';
       ctx.beginPath();
       ctx.ellipse(cfg.centerX, cfg.centerY + slabDepth + 8, rx * 1.02, ry * 1.02, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const ringY = cfg.centerY + slabDepth + 2;
-      if (isLcars) {
-        const pulse = !ecoMode ? 0.65 + 0.25 * Math.sin(timeSec * 2.2) : 0.8;
-        ctx.strokeStyle = `rgba(255, 153, 51, ${pulse})`;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.ellipse(cfg.centerX, ringY, rx + 14, ry + 8, 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(119, 181, 254, 0.38)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(cfg.centerX, ringY, rx + 22, ry + 13, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        ctx.strokeStyle = isLightMode ? 'rgba(71, 85, 105, 0.45)' : 'rgba(88, 166, 200, 0.45)';
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.ellipse(cfg.centerX, ringY, rx + 12, ry + 7, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.strokeStyle = isLightMode ? 'rgba(71, 85, 105, 0.45)' : 'rgba(88, 166, 200, 0.45)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.ellipse(cfg.centerX, ringY, rx + 12, ry + 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
 
       const localizedLandmark =
         lang === 'ro' && scene.landmarkNameRo ? scene.landmarkNameRo : scene.landmarkName;
 
       // Bottom boundary label: landmark name + radius in Landmark Mode, otherwise 50m Radius Boundary
-      const boundaryLabel = isLcars
-        ? scene.sceneMode === 'landmark' && localizedLandmark
-          ? `SENSOR RANGE: ${R}M · ${localizedLandmark.toUpperCase()}`
-          : `SENSOR RANGE: ${R} METERS`
-        : scene.sceneMode === 'landmark' && localizedLandmark
+      const boundaryLabel =
+        scene.sceneMode === 'landmark' && localizedLandmark
           ? `${localizedLandmark} · ${R}m`
           : lang === 'ro'
             ? `${str.radiusBoundary} ${R}m`
             : `${R}m ${str.radiusBoundary}`;
-      const labelW = Math.min(width - 24, Math.max(124, boundaryLabel.length * 6.5 + 24));
+      const labelW = Math.min(width - 24, Math.max(124, boundaryLabel.length * 6.4 + 22));
       const labelY = ringY + ry + 18;
-      ctx.fillStyle = isLcars ? '#0D1522' : isLightMode ? 'rgba(255, 255, 255, 0.92)' : '#1E2736';
-      ctx.strokeStyle = isLcars ? '#FF9933' : isLightMode ? INK : '#38475C';
+      ctx.fillStyle = isLightMode ? 'rgba(255, 255, 255, 0.92)' : '#1E2736';
+      ctx.strokeStyle = isLightMode ? INK : '#38475C';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.roundRect(cfg.centerX - labelW / 2, labelY - 10, labelW, 18, 9);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isLcars ? '#FF9933' : isLightMode ? INK : '#E6EDF3';
-      ctx.font = isLcars
-        ? '700 10px "JetBrains Mono", monospace'
-        : '600 10.5px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      ctx.fillStyle = isLightMode ? INK : '#E6EDF3';
+      ctx.font = '600 10.5px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(boundaryLabel, cfg.centerX, labelY + 2);
       ctx.restore();
@@ -441,65 +407,39 @@ export function IsometricDiorama({
       ctx.lineTo(cfg.centerX - rx, cfg.centerY + slabDepth);
       ctx.ellipse(cfg.centerX, cfg.centerY + slabDepth, rx, ry, 0, Math.PI, 0, true);
       ctx.closePath();
-      if (isLcars) {
-        ctx.fillStyle = 'rgba(9, 16, 27, 0.92)';
-        ctx.fill();
-        ctx.strokeStyle = '#FF9933';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-      } else {
-        const soilGrad = ctx.createLinearGradient(cfg.centerX - rx, 0, cfg.centerX + rx, 0);
-        soilGrad.addColorStop(0, '#a46d49');
-        soilGrad.addColorStop(0.55, '#8f5b3a');
-        soilGrad.addColorStop(1, '#734529');
-        ctx.fillStyle = soilGrad;
-        ctx.fill();
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
+      const soilGrad = ctx.createLinearGradient(cfg.centerX - rx, 0, cfg.centerX + rx, 0);
+      soilGrad.addColorStop(0, '#a46d49');
+      soilGrad.addColorStop(0.55, '#8f5b3a');
+      soilGrad.addColorStop(1, '#734529');
+      ctx.fillStyle = soilGrad;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
       ctx.restore();
 
       // Top grass disc (clipped ONLY for ground-level features)
       ctx.save();
       ctx.beginPath();
       ctx.ellipse(cfg.centerX, cfg.centerY, rx + 1, ry + 0.6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = isLcars
-        ? '#09101B'
-        : isSnowy
-          ? isLightMode
-            ? '#EBF0F3'
-            : '#94a3b8'
-          : isLightMode
-            ? '#7DA67B'
-            : '#4E7A5B';
+      ctx.fillStyle = isSnowy
+        ? isLightMode
+          ? '#EBF0F3'
+          : '#94a3b8'
+        : isLightMode
+          ? '#7DA67B'
+          : '#4E7A5B';
       ctx.fill();
-      ctx.strokeStyle = isLcars ? '#77B5FE' : INK;
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.clip();
-
-      if (isLcars) {
-        ctx.strokeStyle = 'rgba(119, 181, 254, 0.22)';
-        ctx.lineWidth = 0.8;
-        for (const frac of [0.42, 0.72]) {
-          ctx.beginPath();
-          ctx.ellipse(cfg.centerX, cfg.centerY, rx * frac, ry * frac, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
 
       // 4. Green parks & water ponds
       for (const area of scene.areas) {
         const projected = area.polygon.map((p) => projectIso(p.x, p.y, 0.1, cfg));
         if (area.kind === 'water') {
-          drawPolygon(
-            ctx,
-            projected,
-            isLcars ? 'rgba(119, 181, 254, 0.24)' : isLightMode ? '#7dd3fc' : '#2563eb',
-            strokeInk,
-            1,
-          );
+          drawPolygon(ctx, projected, isLightMode ? '#7dd3fc' : '#2563eb', INK, 1);
           if (projected.length >= 3) {
             const cx = projected.reduce((s, p) => s + p.x, 0) / projected.length;
             const cy = projected.reduce((s, p) => s + p.y, 0) / projected.length;
@@ -513,14 +453,8 @@ export function IsometricDiorama({
           drawPolygon(
             ctx,
             projected,
-            isLcars
-              ? 'rgba(52, 211, 153, 0.14)'
-              : isSnowy
-                ? '#cbd5e1'
-                : isLightMode
-                  ? '#86bc67'
-                  : '#3d6349',
-            isLcars ? 'rgba(52, 211, 153, 0.45)' : 'rgba(44,62,80,0.2)',
+            isSnowy ? '#cbd5e1' : isLightMode ? '#86bc67' : '#3d6349',
+            'rgba(44,62,80,0.2)',
             0.8,
           );
         }
@@ -552,25 +486,17 @@ export function IsometricDiorama({
         };
 
         if (path.kind === 'waterway') {
-          strokePath(strokeInk, Math.max(4, path.width * baseScale * 0.7) + 2);
-          strokePath(
-            isLcars ? 'rgba(119, 181, 254, 0.32)' : current.isDay ? '#7dd3fc' : '#0284c7',
-            Math.max(4, path.width * baseScale * 0.7),
-          );
+          strokePath(INK, Math.max(4, path.width * baseScale * 0.7) + 2);
+          strokePath(current.isDay ? '#7dd3fc' : '#0284c7', Math.max(4, path.width * baseScale * 0.7));
           continue;
         }
 
         const roadW = Math.max(3, path.width * baseScale * 0.75);
         if (path.kind === 'road') {
-          if (isLcars) {
-            strokePath('rgba(119, 181, 254, 0.25)', roadW + 3);
-            strokePath('rgba(119, 181, 254, 0.75)', 1.2, [4, 4]);
-          } else {
-            strokePath(INK, roadW + 8);
-            strokePath(isLightMode ? '#d5dde5' : '#475569', roadW + 6);
-            strokePath(isLightMode ? '#6A7B88' : '#263244', roadW);
-            strokePath('rgba(248, 250, 252, 0.75)', 1.1, [5, 5]);
-          }
+          strokePath(INK, roadW + 8);
+          strokePath(isLightMode ? '#d5dde5' : '#475569', roadW + 6);
+          strokePath(isLightMode ? '#6A7B88' : '#263244', roadW);
+          strokePath('rgba(248, 250, 252, 0.75)', 1.1, [5, 5]);
 
           if (roadCars.length < 3 && projPts.length >= 2) {
             const pA = projPts[0];
@@ -678,14 +604,8 @@ export function IsometricDiorama({
 
         if (item.kind === 'bush') {
           const p = projectIso(item.bush.x, item.bush.y, 0.2, cfg);
-          ctx.fillStyle = isLcars
-            ? 'rgba(52, 211, 153, 0.32)'
-            : isSnowy
-              ? '#e2e8f0'
-              : current.isDay
-                ? '#4d9b58'
-                : '#1e4d2b';
-          ctx.strokeStyle = isLcars ? '#34D399' : INK;
+          ctx.fillStyle = isSnowy ? '#e2e8f0' : current.isDay ? '#4d9b58' : '#1e4d2b';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.arc(p.x, p.y - item.bush.r * 0.5, item.bush.r, 0, Math.PI * 2);
@@ -699,12 +619,12 @@ export function IsometricDiorama({
           const base = projectIso(t.x, t.y, 0, cfg);
           const trunkTop = projectIso(t.x, t.y, 3.2 * t.scale, cfg);
 
-          ctx.fillStyle = isLcars ? 'rgba(52, 211, 153, 0.14)' : 'rgba(15, 23, 42, 0.16)';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
           ctx.beginPath();
           ctx.ellipse(base.x + 2, base.y + 1, 5 * t.scale, 2.5 * t.scale, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = isLcars ? '#34D399' : '#6b4423';
+          ctx.strokeStyle = '#6b4423';
           ctx.lineWidth = 2.4 * t.scale;
           ctx.beginPath();
           ctx.moveTo(base.x, base.y);
@@ -713,14 +633,8 @@ export function IsometricDiorama({
 
           if (t.kind === 'pine') {
             const top = projectIso(t.x, t.y, 8.8 * t.scale, cfg);
-            ctx.fillStyle = isLcars
-              ? 'rgba(52, 211, 153, 0.28)'
-              : isSnowy
-                ? '#f1f5f9'
-                : isLightMode
-                  ? '#4d9b58'
-                  : '#3a5e44';
-            ctx.strokeStyle = isLcars ? '#34D399' : INK;
+            ctx.fillStyle = isSnowy ? '#f1f5f9' : isLightMode ? '#4d9b58' : '#3a5e44';
+            ctx.strokeStyle = INK;
             ctx.lineWidth = 1.1;
             ctx.beginPath();
             ctx.moveTo(top.x + windSway, top.y);
@@ -733,14 +647,8 @@ export function IsometricDiorama({
             const cx = trunkTop.x + windSway;
             const cy = trunkTop.y - 3.2 * t.scale;
             const rad = 5.4 * t.scale;
-            ctx.fillStyle = isLcars
-              ? 'rgba(52, 211, 153, 0.28)'
-              : isSnowy
-                ? '#f1f5f9'
-                : isLightMode
-                  ? '#5eb367'
-                  : '#4E7A5B';
-            ctx.strokeStyle = isLcars ? '#34D399' : INK;
+            ctx.fillStyle = isSnowy ? '#f1f5f9' : isLightMode ? '#5eb367' : '#4E7A5B';
+            ctx.strokeStyle = INK;
             ctx.lineWidth = 1.1;
             ctx.beginPath();
             ctx.arc(cx, cy, rad, 0, Math.PI * 2);
@@ -769,8 +677,8 @@ export function IsometricDiorama({
           const tipY = baseC.y - towerH;
           const deck1W = halfBase * 0.62;
           const deck2W = halfBase * 0.36;
-          const ironFill = isLcars ? 'rgba(119, 181, 254, 0.24)' : isLightMode ? '#8C7A6B' : '#64748B';
-          const ironDark = isLcars ? 'rgba(119, 181, 254, 0.14)' : isLightMode ? '#6E5F53' : '#475569';
+          const ironFill = isLightMode ? '#8C7A6B' : '#64748B';
+          const ironDark = isLightMode ? '#6E5F53' : '#475569';
 
           ctx.save();
           // Ground shadow
@@ -781,7 +689,7 @@ export function IsometricDiorama({
 
           // Lower 4-leg flared lattice with open arch underneath
           ctx.fillStyle = ironFill;
-          ctx.strokeStyle = strokeInk;
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(baseC.x - halfBase, baseC.y);
@@ -893,21 +801,17 @@ export function IsometricDiorama({
           const { p1, p2, t1, t2 } = w;
           const wallLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
           const isLeftLit = p2.y > p1.y;
-          const wallFill = isLcars
+          const wallFill = isLightMode
             ? isLeftLit
-              ? 'rgba(119, 181, 254, 0.22)'
-              : 'rgba(119, 181, 254, 0.12)'
-            : isLightMode
-              ? isLeftLit
-                ? b.color
-                : shadeHex(b.color, 0.85)
-              : isLeftLit
-                ? '#38475C'
-                : '#263244';
+              ? b.color
+              : shadeHex(b.color, 0.85)
+            : isLeftLit
+              ? '#38475C'
+              : '#263244';
 
-          drawPolygon(ctx, [p1, p2, t2, t1], wallFill, strokeInk, isLcars ? 1.0 : 1.15);
+          drawPolygon(ctx, [p1, p2, t2, t1], wallFill, INK, 1.15);
 
-          if (!isLcars && wallLen > 12 && b.levels >= 1 && b.roofType !== 'tower') {
+          if (wallLen > 12 && b.levels >= 1 && b.roofType !== 'tower') {
             const cols = Math.max(1, Math.min(7, Math.floor(wallLen / 9)));
             const rows = Math.max(1, Math.min(6, b.levels));
             const startRow = b.hasAwning && rows > 1 ? 1 : 0;
@@ -957,27 +861,21 @@ export function IsometricDiorama({
         }
 
         // Concave-safe roof & landmark superstructure rendering
-        const roofFill = isLcars
-          ? 'rgba(119, 181, 254, 0.28)'
-          : isSnowy
-            ? '#f8fafc'
-            : isLightMode
-              ? b.roofColor
-              : shadeHex(b.roofColor, 0.55);
+        const roofFill = isSnowy ? '#f8fafc' : isLightMode ? b.roofColor : shadeHex(b.roofColor, 0.55);
         if (b.roofType === 'pitched') {
           const apex = projectIso(b.center.x, b.center.y, visualH + 3.4, cfg);
           for (let i = 0; i < topPts.length; i++) {
             const next = (i + 1) % topPts.length;
-            const shade = isLcars ? roofFill : i % 2 === 0 ? roofFill : shadeHex(roofFill, 0.88);
-            drawPolygon(ctx, [topPts[i], topPts[next], apex], shade, strokeInk, 1.05);
+            const shade = i % 2 === 0 ? roofFill : shadeHex(roofFill, 0.88);
+            drawPolygon(ctx, [topPts[i], topPts[next], apex], shade, INK, 1.05);
           }
         } else if (b.roofType === 'dome') {
-          drawPolygon(ctx, topPts, roofFill, strokeInk, 1.15);
+          drawPolygon(ctx, topPts, roofFill, INK, 1.15);
           const cTop = projectIso(b.center.x, b.center.y, visualH + 0.5, cfg);
           const domeR = Math.max(6, Math.min(18, (Math.abs(topPts[1].x - topPts[0].x) || 14) * 0.48));
           ctx.save();
           ctx.fillStyle = roofFill;
-          ctx.strokeStyle = isLcars ? '#FF9933' : strokeInk;
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.15;
           ctx.beginPath();
           ctx.arc(cTop.x, cTop.y, domeR, Math.PI, 0);
@@ -994,14 +892,14 @@ export function IsometricDiorama({
           const apex = projectIso(b.center.x, b.center.y, visualH + 9.5, cfg);
           for (let i = 0; i < topPts.length; i++) {
             const next = (i + 1) % topPts.length;
-            const shade = isLcars ? roofFill : i % 2 === 0 ? roofFill : shadeHex(roofFill, 0.82);
-            drawPolygon(ctx, [topPts[i], topPts[next], apex], shade, isLcars ? '#FF9933' : strokeInk, 1.05);
+            const shade = i % 2 === 0 ? roofFill : shadeHex(roofFill, 0.82);
+            drawPolygon(ctx, [topPts[i], topPts[next], apex], shade, INK, 1.05);
           }
           if (b.hasClock) {
             const clockPt = projectIso(b.center.x, b.center.y, visualH - 2.2, cfg);
             ctx.save();
-            ctx.fillStyle = isLcars ? '#FF9933' : isLightMode ? '#ffffff' : '#F2C14E';
-            ctx.strokeStyle = strokeInk;
+            ctx.fillStyle = isLightMode ? '#ffffff' : '#F2C14E';
+            ctx.strokeStyle = INK;
             ctx.lineWidth = 0.9;
             ctx.beginPath();
             ctx.arc(clockPt.x, clockPt.y, 3.2, 0, Math.PI * 2);
@@ -1010,7 +908,7 @@ export function IsometricDiorama({
             ctx.restore();
           }
         } else if (b.roofType === 'tower') {
-          drawPolygon(ctx, topPts, roofFill, strokeInk, 1.1);
+          drawPolygon(ctx, topPts, roofFill, INK, 1.1);
           const midPts = orderedPoly.map((p) =>
             projectIso(
               b.center.x + (p.x - b.center.x) * 0.45,
@@ -1022,30 +920,18 @@ export function IsometricDiorama({
           const apex = projectIso(b.center.x, b.center.y, visualH + 16, cfg);
           for (let i = 0; i < topPts.length; i++) {
             const next = (i + 1) % topPts.length;
-            drawPolygon(
-              ctx,
-              [topPts[i], topPts[next], midPts[next], midPts[i]],
-              isLcars ? 'rgba(119, 181, 254, 0.2)' : b.color,
-              strokeInk,
-              0.9,
-            );
-            drawPolygon(ctx, [midPts[i], midPts[next], apex], roofFill, strokeInk, 0.9);
+            drawPolygon(ctx, [topPts[i], topPts[next], midPts[next], midPts[i]], b.color, INK, 0.9);
+            drawPolygon(ctx, [midPts[i], midPts[next], apex], roofFill, INK, 0.9);
           }
           if (!isLightMode) {
-            ctx.fillStyle = isLcars ? '#FF9933' : '#F2C14E';
+            ctx.fillStyle = '#F2C14E';
             ctx.beginPath();
             ctx.arc(apex.x, apex.y, 2, 0, Math.PI * 2);
             ctx.fill();
           }
         } else {
-          drawPolygon(
-            ctx,
-            topPts,
-            roofFill,
-            isLcars ? 'rgba(119, 181, 254, 0.45)' : isLightMode ? '#f1f5f9' : '#475569',
-            isLcars ? 1.8 : 3.2,
-          );
-          drawPolygon(ctx, topPts, 'transparent', strokeInk, 1.15);
+          drawPolygon(ctx, topPts, roofFill, isLightMode ? '#f1f5f9' : '#475569', 3.2);
+          drawPolygon(ctx, topPts, 'transparent', INK, 1.15);
         }
       }
 
@@ -1076,7 +962,7 @@ export function IsometricDiorama({
         particles,
         clouds,
         !ecoMode,
-        strokeInk,
+        INK,
       );
     };
 
@@ -1099,7 +985,7 @@ export function IsometricDiorama({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
     };
-  }, [scene, current, ecoMode, weatherInfo.category, isSnowy, isRainy, isLightMode, isLcars, design, lang, str.radiusBoundary]);
+  }, [scene, current, ecoMode, weatherInfo.category, isSnowy, isRainy, isLightMode, lang, str.radiusBoundary]);
 
   const badgeLandmark =
     lang === 'ro' && scene?.landmarkNameRo ? scene.landmarkNameRo : scene?.landmarkName;
@@ -1113,18 +999,12 @@ export function IsometricDiorama({
       />
 
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2 text-[11px] font-semibold">
-        <span
-          className={`rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]/90 px-2.5 py-1 text-[var(--text-primary)] ${
-            isLcars ? 'font-mono tracking-wider text-[#77B5FE] border-[#77B5FE]/60' : ''
-          }`}
-        >
-          {isLcars
-            ? `SCAN · ${scene?.sceneMode === 'landmark' ? (badgeLandmark ?? locationName).toUpperCase() : '50M GRID'}`
-            : scene?.sceneMode === 'landmark'
-              ? `${str.landmark} · ${badgeLandmark ?? locationName}`
-              : scene?.isProceduralFallback
-                ? `50m · ${str.stylized}`
-                : '50m · OpenStreetMap'}
+        <span className="rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]/90 px-2.5 py-1 text-[var(--text-primary)]">
+          {scene?.sceneMode === 'landmark'
+            ? `${str.landmark} · ${badgeLandmark ?? locationName}`
+            : scene?.isProceduralFallback
+              ? `50m · ${str.stylized}`
+              : '50m · OpenStreetMap'}
         </span>
 
         {onToggleEcoMode && (
@@ -1138,9 +1018,9 @@ export function IsometricDiorama({
               ecoMode
                 ? 'bg-[var(--bg-card)] text-[var(--text-secondary)]'
                 : 'bg-[var(--accent-sage)] text-white'
-            } ${isLcars ? 'font-mono shadow-none' : ''}`}
+            }`}
           >
-            <span>{ecoMode ? 'STATIC' : isLcars ? 'LIVE SCAN' : 'LIVE'}</span>
+            <span>{ecoMode ? 'STATIC' : 'LIVE'}</span>
             <span
               className={`h-3.5 w-3.5 rounded-full border border-[var(--border-ink)] bg-white transition-transform`}
             />

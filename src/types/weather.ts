@@ -192,7 +192,6 @@ export interface MicroMapScene {
 }
 
 export interface UserSettings {
-  design: 'classic' | 'lcars';
   theme: 'system' | 'light' | 'dark';
   language: 'en' | 'ro';
   tempUnit: 'C' | 'F';

@@ -150,19 +150,15 @@ export function App() {
     };
   }, []);
 
-  // Sync document data-theme, data-design, lang & browser theme-color meta tag
+  // Sync document data-theme, lang & browser theme-color meta tag
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
-    document.documentElement.dataset.design = settings.design;
     document.documentElement.lang = settings.language;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute(
-        'content',
-        settings.design === 'lcars' ? '#060A10' : resolvedTheme === 'dark' ? '#131922' : '#EBF0F3',
-      );
+      meta.setAttribute('content', resolvedTheme === 'dark' ? '#131922' : '#EBF0F3');
     }
-  }, [resolvedTheme, settings.design, settings.language]);
+  }, [resolvedTheme, settings.language]);
 
   // Capture PWA install prompt
   useEffect(() => {
@@ -378,15 +374,8 @@ export function App() {
       <header className="sticky top-0 z-30 border-b-2 border-[var(--border-ink)] bg-[var(--bg-card)]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            {settings.design === 'lcars' && (
-              <span className="hidden h-6 w-2.5 shrink-0 rounded-r-full bg-[#FF9933] sm:inline-block" />
-            )}
-            <span
-              className={`hidden text-base font-extrabold tracking-tight text-[var(--text-primary)] sm:inline ${
-                settings.design === 'lcars' ? 'lcars-heading text-[#77B5FE]' : ''
-              }`}
-            >
-              {settings.design === 'lcars' ? 'WEATHER ME // LCARS' : 'Weather Me'}
+            <span className="hidden text-base font-extrabold tracking-tight text-[var(--text-primary)] sm:inline">
+              Weather Me
             </span>
 
             <button
@@ -427,71 +416,67 @@ export function App() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {settings.design !== 'lcars' && (
-              <>
-                {/* Compact Sun/Moon Theme Toggle on Mobile */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSettingsChange({
-                      ...settings,
-                      theme: resolvedTheme === 'light' ? 'dark' : 'light',
-                    })
-                  }
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)] md:hidden"
-                  aria-label="Toggle Light/Dark theme"
-                  title="Toggle Light/Dark theme"
-                >
-                  {resolvedTheme === 'light' ? (
-                    <Moon className="h-4 w-4" />
-                  ) : (
-                    <Sun className="h-4 w-4 text-[var(--accent-warm)]" />
-                  )}
-                </button>
+            {/* Compact Sun/Moon Theme Toggle on Mobile */}
+            <button
+              type="button"
+              onClick={() =>
+                handleSettingsChange({
+                  ...settings,
+                  theme: resolvedTheme === 'light' ? 'dark' : 'light',
+                })
+              }
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)] md:hidden"
+              aria-label="Toggle Light/Dark theme"
+              title="Toggle Light/Dark theme"
+            >
+              {resolvedTheme === 'light' ? (
+                <Moon className="h-4 w-4" />
+              ) : (
+                <Sun className="h-4 w-4 text-[var(--accent-warm)]" />
+              )}
+            </button>
 
-                {/* Full Auto / Light / Dark Theme Toggle on Desktop */}
-                <div className="hidden overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] text-xs md:flex">
-                  <button
-                    type="button"
-                    onClick={() => handleSettingsChange({ ...settings, theme: 'system' })}
-                    className={`px-2.5 py-1.5 font-bold transition ${
-                      settings.theme === 'system'
-                        ? 'bg-[var(--border-ink)] text-white'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                    aria-label="Auto system theme"
-                  >
-                    {str.auto}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSettingsChange({ ...settings, theme: 'light' })}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 font-bold transition ${
-                      settings.theme === 'light'
-                        ? 'bg-[var(--accent-warm)] text-[#2B2D31]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                    aria-label="Light mode"
-                  >
-                    <Sun className="h-3.5 w-3.5" />
-                    <span>{str.light}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSettingsChange({ ...settings, theme: 'dark' })}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 font-bold transition ${
-                      settings.theme === 'dark'
-                        ? 'bg-[var(--accent-primary)] text-white'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                    aria-label="Dark mode"
-                  >
-                    <Moon className="h-3.5 w-3.5" />
-                    <span>{str.dark}</span>
-                  </button>
-                </div>
-              </>
-            )}
+            {/* Full Auto / Light / Dark Theme Toggle on Desktop */}
+            <div className="hidden overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] text-xs md:flex">
+              <button
+                type="button"
+                onClick={() => handleSettingsChange({ ...settings, theme: 'system' })}
+                className={`px-2.5 py-1.5 font-bold transition ${
+                  settings.theme === 'system'
+                    ? 'bg-[var(--border-ink)] text-white'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+                aria-label="Auto system theme"
+              >
+                {str.auto}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSettingsChange({ ...settings, theme: 'light' })}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 font-bold transition ${
+                  settings.theme === 'light'
+                    ? 'bg-[var(--accent-warm)] text-[#2B2D31]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+                aria-label="Light mode"
+              >
+                <Sun className="h-3.5 w-3.5" />
+                <span>{str.light}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSettingsChange({ ...settings, theme: 'dark' })}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 font-bold transition ${
+                  settings.theme === 'dark'
+                    ? 'bg-[var(--accent-primary)] text-white'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+                aria-label="Dark mode"
+              >
+                <Moon className="h-3.5 w-3.5" />
+                <span>{str.dark}</span>
+              </button>
+            </div>
 
             {/* Desktop Weather / Compare Tabs */}
             <div className="hidden overflow-hidden rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] text-xs md:flex">
@@ -582,7 +567,6 @@ export function App() {
                     ecoMode={settings.ecoMode}
                     locationName={activeCityName}
                     theme={resolvedTheme}
-                    design={settings.design}
                     lang={settings.language}
                     onToggleEcoMode={() =>
                       handleSettingsChange({ ...settings, ecoMode: !settings.ecoMode })
