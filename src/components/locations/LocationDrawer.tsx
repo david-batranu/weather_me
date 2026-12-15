@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { MapPin, Navigation, Plus, Search, Trash2, X } from 'lucide-react';
 import { getStrings, localizeCityName, localizeCountryName, type Lang } from '../../i18n/translations';
 import type { LocationItem } from '../../types/weather';
@@ -68,8 +69,16 @@ export function LocationDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center">
-      <div className="card-ink max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-b-none p-5 sm:rounded-2xl">
+    <ModalOverlay
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      isDismissable
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center"
+    >
+      <Modal className="card-ink max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-b-none p-5 outline-none sm:rounded-2xl">
+        <Dialog aria-label={str.locationsTitle} className="outline-none">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-[var(--text-primary)]">{str.locationsTitle}</h2>
           <button
@@ -208,7 +217,8 @@ export function LocationDrawer({
             })}
           </div>
         </div>
-      </div>
-    </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
   );
 }

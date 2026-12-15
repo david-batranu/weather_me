@@ -1,6 +1,6 @@
 import { getStrings } from '../../i18n/translations';
 import type { AggregatedDailyPoint, UserSettings } from '../../types/weather';
-import { formatDayLabel, formatTemp } from '../../utils/format';
+import { formatDayLabel, formatShortDayParts, formatTemp } from '../../utils/format';
 import { WeatherIcon } from './WeatherIcon';
 
 interface TenDayListProps {
@@ -25,38 +25,45 @@ export function TenDayList({ daily, settings }: TenDayListProps) {
         {daily.map((d, idx) => {
           const leftPct = ((d.tempMin - globalMin) / span) * 100;
           const widthPct = Math.max(8, ((d.tempMax - d.tempMin) / span) * 100);
+          const shortParts = formatShortDayParts(d.date, idx, settings.language);
           return (
             <div
               key={d.date}
-              className="grid min-h-[52px] grid-cols-[minmax(90px,125px)_34px_50px_1fr] items-center gap-2.5 py-2.5 text-sm sm:gap-4"
+              className="grid min-h-[54px] grid-cols-[72px_42px_1fr] items-center gap-2 py-2.5 text-sm sm:grid-cols-[135px_56px_1fr] sm:gap-4"
             >
-              <span className="truncate font-semibold text-[var(--text-primary)]">
+              {/* Compact day label on mobile, full date on sm+ */}
+              <span className="truncate font-semibold text-[var(--text-primary)] sm:hidden">
+                {idx === 0 ? str.today : `${shortParts.bottom} ${shortParts.top}`}
+              </span>
+              <span className="hidden truncate font-semibold text-[var(--text-primary)] sm:block">
                 {formatDayLabel(d.date, idx, settings.language)}
               </span>
 
-              <WeatherIcon code={d.weatherCode} isDay={settings.theme === 'light'} className="h-7 w-7" />
-
-              <div className="flex justify-center">
-                {d.precipitationProbabilityMax > 10 ? (
-                  <span className="rounded-full bg-[var(--accent-primary)]/15 px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--accent-primary)]">
+              {/* Icon + Rain % stacked neatly so the temp bar gets full width */}
+              <div className="flex flex-col items-center justify-center">
+                <WeatherIcon
+                  code={d.weatherCode}
+                  isDay={settings.theme === 'light'}
+                  className="h-7 w-7"
+                />
+                {d.precipitationProbabilityMax > 10 && (
+                  <span className="font-mono text-[10px] font-extrabold leading-none text-[var(--accent-primary)]">
                     {d.precipitationProbabilityMax}%
                   </span>
-                ) : (
-                  <span className="text-[11px] text-[var(--text-secondary)]">—</span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 text-right font-mono text-xs font-semibold text-[var(--text-secondary)]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="w-7 shrink-0 text-right font-mono text-xs font-semibold text-[var(--text-secondary)]">
                   {formatTemp(d.tempMin, settings.tempUnit)}
                 </span>
-                <div className="relative h-2.5 flex-1 overflow-hidden rounded-full border border-[var(--border-ink)] bg-[var(--bg-inset)]">
+                <div className="relative h-2.5 min-w-[72px] flex-1 overflow-hidden rounded-full border border-[var(--border-ink)] bg-[var(--bg-inset)]">
                   <div
                     className="absolute inset-y-0 rounded-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-brick)]"
                     style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                   />
                 </div>
-                <span className="w-8 font-mono text-sm font-extrabold text-[var(--text-primary)]">
+                <span className="w-7 shrink-0 font-mono text-sm font-extrabold text-[var(--text-primary)]">
                   {formatTemp(d.tempMax, settings.tempUnit)}
                 </span>
               </div>

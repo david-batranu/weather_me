@@ -20,6 +20,7 @@ import type {
 } from './types/weather';
 import {
   DEFAULT_LOCATIONS,
+  dedupeLocations,
   getCachedAirQuality,
   getCachedForecast,
   getDefaultSettings,
@@ -111,7 +112,7 @@ export function App() {
         try {
           const gpsLoc = await resolveCurrentLocationItem(savedSettings.language);
           if (cancelled) return;
-          const next = [gpsLoc, ...locs.filter((l) => l.id !== 'current-gps')];
+          const next = dedupeLocations([gpsLoc, ...locs.filter((l) => l.id !== 'current-gps')]);
           setLocations(next);
           setActiveId(gpsLoc.id);
           setCompareIds(pickDistinctCompareIds(next));
@@ -236,11 +237,11 @@ export function App() {
   };
 
   const handleAddLocation = (loc: LocationItem) => {
-    const exists = locations.find((l) => l.id === loc.id);
-    const next = exists ? locations : [loc, ...locations];
+    const next = dedupeLocations([loc, ...locations]);
     setLocations(next);
     void saveLocations(next);
-    handleSelectLocation(loc.id);
+    const kept = next.find((l) => l.id === loc.id) ?? next[0];
+    handleSelectLocation(kept.id);
   };
 
   const handleRemoveLocation = (id: string) => {
@@ -260,7 +261,7 @@ export function App() {
     try {
       const gpsLoc = await resolveCurrentLocationItem(settings.language);
       const filtered = locations.filter((l) => l.id !== 'current-gps');
-      const next = [gpsLoc, ...filtered];
+      const next = dedupeLocations([gpsLoc, ...filtered]);
       setLocations(next);
       setCompareIds(pickDistinctCompareIds(next));
       setShowGpsBanner(false);
@@ -542,7 +543,11 @@ export function App() {
                 </div>
               </section>
 
-              <HourlyStrip hourly={activeForecast.hourly} settings={settings} />
+              <HourlyStrip
+                hourly={activeForecast.hourly}
+                currentTime={activeForecast.current.time}
+                settings={settings}
+              />
               <AirQualityCard airQuality={activeAq} settings={settings} />
               <TenDayList daily={activeForecast.daily} settings={settings} />
 

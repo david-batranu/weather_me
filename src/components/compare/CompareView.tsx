@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import {
   CloudRain,
   GitCompareArrows,
   Leaf,
   Lightbulb,
+  Navigation,
   Plus,
   Sun,
   Thermometer,
@@ -39,7 +41,6 @@ export function CompareView({
   loadingIds,
 }: CompareViewProps) {
   const [metric, setMetric] = useState<CompareMetric>('temp');
-  const [subTab, setSubTab] = useState<'overview' | 'detail'>('overview');
   const str = getStrings(settings.language);
 
   const metrics: Array<{ id: CompareMetric; label: string; icon: typeof Thermometer }> = [
@@ -132,6 +133,7 @@ export function CompareView({
                       : 'transparent',
                   }}
                 />
+                {loc.isCurrentLocation && <Navigation className="h-3 w-3 text-[var(--accent-primary)]" />}
                 <span>{localizeCityName(loc.name, settings.language)}</span>
                 {isLoading && <span className="text-[10px]">…</span>}
               </button>
@@ -156,103 +158,101 @@ export function CompareView({
       </div>
 
       {series.length >= 2 ? (
-        <>
-          {/* Sub-view Switcher: 10-Day Overview | Detail Grid */}
-          <div className="grid grid-cols-2 overflow-hidden rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-1 text-xs shadow-[2px_2px_0_var(--shadow-ink)]">
-            <button
-              type="button"
-              onClick={() => setSubTab('overview')}
-              className={`min-h-[38px] rounded-lg font-extrabold transition ${
-                subTab === 'overview'
-                  ? 'border border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+        <Tabs defaultSelectedKey="overview" className="space-y-4">
+          <TabList
+            aria-label={str.compareTitleShort}
+            className="grid grid-cols-2 overflow-hidden rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-1 text-xs shadow-[2px_2px_0_var(--shadow-ink)]"
+          >
+            <Tab
+              id="overview"
+              className={({ isSelected }) =>
+                `flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg font-extrabold transition focus:outline-none ${
+                  isSelected
+                    ? 'border border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`
+              }
             >
               {str.overview10Day}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('detail')}
-              className={`min-h-[38px] rounded-lg font-extrabold transition ${
-                subTab === 'detail'
-                  ? 'border border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+            </Tab>
+            <Tab
+              id="detail"
+              className={({ isSelected }) =>
+                `flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg font-extrabold transition focus:outline-none ${
+                  isSelected
+                    ? 'border border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`
+              }
             >
               {str.detailGrid}
-            </button>
-          </div>
+            </Tab>
+          </TabList>
 
-          {subTab === 'overview' ? (
-            <>
-              {/* Metric Selector Pills */}
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {metrics.map((m) => {
-                  const Icon = m.icon;
-                  const isActive = metric === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMetric(m.id)}
-                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--border-ink)] px-3.5 py-1 text-xs font-bold transition ${
-                        isActive
-                          ? 'bg-[var(--border-ink)] text-white'
-                          : 'bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{m.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+          <TabPanel id="overview" className="space-y-4 focus:outline-none">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+              {metrics.map((m) => {
+                const Icon = m.icon;
+                const isActive = metric === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMetric(m.id)}
+                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--border-ink)] px-3.5 py-1 text-xs font-bold transition ${
+                      isActive
+                        ? 'bg-[var(--border-ink)] text-white'
+                        : 'bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-              <CompareChart series={series} metric={metric} settings={settings} />
+            <CompareChart series={series} metric={metric} settings={settings} />
 
-              {/* 2-Column Summary Stat Cards: Avg. High & Rain Days */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="card-ink p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                    {str.avgHigh}
-                  </p>
-                  <div className="mt-2 space-y-1">
-                    {stats.map((st) => (
-                      <div key={st.id} className="flex items-center justify-between text-xs">
-                        <span className="truncate font-semibold text-[var(--text-primary)]">
-                          {st.name}
-                        </span>
-                        <span className="font-mono font-extrabold text-[var(--text-primary)]">
-                          {st.avgHighDisplay.toFixed(1)}°{settings.tempUnit}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="card-ink p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                    {str.rainDays}
-                  </p>
-                  <div className="mt-2 space-y-1">
-                    {stats.map((st) => (
-                      <div key={st.id} className="flex items-center justify-between text-xs">
-                        <span className="truncate font-semibold text-[var(--text-primary)]">
-                          {st.name}
-                        </span>
-                        <span className="font-mono font-extrabold text-[var(--accent-primary)]">
-                          {st.rainyDays}/{st.totalDays}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="card-ink p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  {str.avgHigh}
+                </p>
+                <div className="mt-2 space-y-1">
+                  {stats.map((st) => (
+                    <div key={st.id} className="flex items-center justify-between text-xs">
+                      <span className="truncate font-semibold text-[var(--text-primary)]">{st.name}</span>
+                      <span className="font-mono font-extrabold text-[var(--text-primary)]">
+                        {st.avgHighDisplay.toFixed(1)}°{settings.tempUnit}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </>
-          ) : (
+
+              <div className="card-ink p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  {str.rainDays}
+                </p>
+                <div className="mt-2 space-y-1">
+                  {stats.map((st) => (
+                    <div key={st.id} className="flex items-center justify-between text-xs">
+                      <span className="truncate font-semibold text-[var(--text-primary)]">{st.name}</span>
+                      <span className="font-mono font-extrabold text-[var(--accent-primary)]">
+                        {st.rainyDays}/{st.totalDays}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </TabPanel>
+
+          <TabPanel id="detail" className="focus:outline-none">
             <CompareMatrix series={series} settings={settings} />
-          )}
-        </>
+          </TabPanel>
+        </Tabs>
       ) : (
         <div className="card-ink p-8 text-center text-sm font-medium text-[var(--text-secondary)]">
           {str.selectAtLeast2}

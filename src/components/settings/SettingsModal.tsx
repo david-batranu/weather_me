@@ -1,3 +1,4 @@
+import { Dialog, Modal, ModalOverlay, Switch } from 'react-aria-components';
 import { BatteryCharging, Download, Languages, Moon, Sun, X } from 'lucide-react';
 import { getStrings } from '../../i18n/translations';
 import type { SourceId, UserSettings } from '../../types/weather';
@@ -42,8 +43,16 @@ export function SettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center">
-      <div className="card-ink max-h-[88vh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-2xl">
+    <ModalOverlay
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      isDismissable
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center"
+    >
+      <Modal className="card-ink max-h-[88vh] w-full max-w-md overflow-y-auto rounded-b-none p-5 outline-none sm:rounded-2xl">
+        <Dialog aria-label={str.settings} className="outline-none">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-[var(--text-primary)]">{str.settings}</h2>
           <button
@@ -142,12 +151,24 @@ export function SettingsModal({
                   <p className="text-[11px] text-[var(--text-secondary)]">{str.ecoModeDesc}</p>
                 </div>
               </div>
-              <input
-                type="checkbox"
-                checked={settings.ecoMode}
-                onChange={(e) => onChange({ ...settings, ecoMode: e.target.checked })}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
+              <Switch
+                isSelected={settings.ecoMode}
+                onChange={(val) => onChange({ ...settings, ecoMode: val })}
+                aria-label={str.ecoMode}
+                className="group inline-flex cursor-pointer items-center"
+              >
+                <span
+                  className={`flex h-6 w-11 items-center rounded-full border-[1.5px] border-[var(--border-ink)] p-0.5 transition ${
+                    settings.ecoMode ? 'bg-[var(--accent-sage)]' : 'bg-[var(--bg-card)]'
+                  }`}
+                >
+                  <span
+                    className={`h-4 w-4 rounded-full border border-[var(--border-ink)] bg-white transition-transform ${
+                      settings.ecoMode ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+              </Switch>
             </div>
           </div>
 
@@ -233,7 +254,8 @@ export function SettingsModal({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
   );
 }

@@ -76,13 +76,42 @@ export function getDefaultSettings(): UserSettings {
   };
 }
 
+function distanceKm(a: LocationItem, b: LocationItem): number {
+  const dLat = (b.lat - a.lat) * 110.54;
+  const dLon = (b.lon - a.lon) * 111.32 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(dLat, dLon);
+}
+
+/**
+ * Deduplicates saved/GPS locations within 15km (e.g. GPS Bucharest vs starter Bucharest),
+ * keeping the GPS-enriched entry when present.
+ */
+export function dedupeLocations(locations: LocationItem[]): LocationItem[] {
+  const result: LocationItem[] = [];
+  for (const loc of locations) {
+    const existingIdx = result.findIndex(
+      (r) => r.id === loc.id || distanceKm(r, loc) <= 15,
+    );
+    if (existingIdx === -1) {
+      result.push(loc);
+    } else if (loc.isCurrentLocation && !result[existingIdx].isCurrentLocation) {
+      result[existingIdx] = loc;
+    }
+  }
+  return result;
+}
+
 export async function loadLocations(): Promise<LocationItem[]> {
   const saved = await get<LocationItem[]>(KEYS.LOCATIONS);
   if (!saved || saved.length === 0) {
     await set(KEYS.LOCATIONS, DEFAULT_LOCATIONS);
     return DEFAULT_LOCATIONS;
   }
-  return saved;
+  const deduped = dedupeLocations(saved);
+  if (deduped.length !== saved.length) {
+    await set(KEYS.LOCATIONS, deduped);
+  }
+  return deduped;
 }
 
 export async function saveLocations(locations: LocationItem[]): Promise<void> {
