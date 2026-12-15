@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getStrings, type Lang } from '../../i18n/translations';
 import type { CurrentConditions, DioramaBuilding, DioramaPath, MicroMapScene, Point2D } from '../../types/weather';
 import { getWeatherInfo } from '../../services/providers/wmo';
 import { isoDepth, projectIso, type IsoConfig } from './projection';
@@ -10,6 +11,7 @@ interface IsometricDioramaProps {
   ecoMode: boolean;
   locationName: string;
   theme: 'light' | 'dark';
+  lang: Lang;
   onToggleEcoMode?: () => void;
 }
 
@@ -224,10 +226,12 @@ export function IsometricDiorama({
   ecoMode,
   locationName,
   theme,
+  lang,
   onToggleEcoMode,
 }: IsometricDioramaProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const str = getStrings(lang);
 
   const weatherInfo = getWeatherInfo(current.weatherCode);
   const isLightMode = theme === 'light';
@@ -370,11 +374,16 @@ export function IsometricDiorama({
       ctx.ellipse(cfg.centerX, ringY, rx + 12, ry + 7, 0, 0, Math.PI * 2);
       ctx.stroke();
 
+      const localizedLandmark =
+        lang === 'ro' && scene.landmarkNameRo ? scene.landmarkNameRo : scene.landmarkName;
+
       // Bottom boundary label: landmark name + radius in Landmark Mode, otherwise 50m Radius Boundary
       const boundaryLabel =
-        scene.sceneMode === 'landmark' && scene.landmarkName
-          ? `${scene.landmarkName} · ${R}m`
-          : `${R}m Radius Boundary`;
+        scene.sceneMode === 'landmark' && localizedLandmark
+          ? `${localizedLandmark} · ${R}m`
+          : lang === 'ro'
+            ? `${str.radiusBoundary} ${R}m`
+            : `${R}m ${str.radiusBoundary}`;
       const labelW = Math.min(width - 24, Math.max(124, boundaryLabel.length * 6.4 + 22));
       const labelY = ringY + ry + 18;
       ctx.fillStyle = isLightMode ? 'rgba(255, 255, 255, 0.92)' : '#1E2736';
@@ -880,22 +889,25 @@ export function IsometricDiorama({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
     };
-  }, [scene, current, ecoMode, weatherInfo.category, isSnowy, isRainy, isLightMode]);
+  }, [scene, current, ecoMode, weatherInfo.category, isSnowy, isRainy, isLightMode, lang, str.radiusBoundary]);
+
+  const badgeLandmark =
+    lang === 'ro' && scene?.landmarkNameRo ? scene.landmarkNameRo : scene?.landmarkName;
 
   return (
     <div ref={containerRef} className="relative overflow-hidden bg-[var(--bg-canvas)]">
       <canvas
         ref={canvasRef}
         className="block w-full"
-        aria-label={`50m isometric weather diorama for ${locationName}`}
+        aria-label={`Isometric weather diorama for ${locationName}`}
       />
 
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2 text-[11px] font-semibold">
         <span className="rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]/90 px-2.5 py-1 text-[var(--text-primary)]">
           {scene?.sceneMode === 'landmark'
-            ? `Landmark · ${scene.landmarkName ?? locationName}`
+            ? `${str.landmark} · ${badgeLandmark ?? locationName}`
             : scene?.isProceduralFallback
-              ? '50m · Stylized'
+              ? `50m · ${str.stylized}`
               : '50m · OpenStreetMap'}
         </span>
 

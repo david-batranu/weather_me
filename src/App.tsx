@@ -39,6 +39,7 @@ import { fetchAirQuality } from './services/providers/airQuality';
 import { fetchMicroMapScene } from './services/overpass';
 import { resolveCurrentLocationItem } from './services/geolocation';
 import { getWeatherInfo } from './services/providers/wmo';
+import { getStrings, localizeCityName } from './i18n/translations';
 import { IsometricDiorama } from './components/diorama/IsometricDiorama';
 import { CurrentHero } from './components/weather/CurrentHero';
 import { HourlyStrip } from './components/weather/HourlyStrip';
@@ -51,6 +52,18 @@ import { SettingsModal } from './components/settings/SettingsModal';
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+function pickDistinctCompareIds(locs: LocationItem[]): string[] {
+  if (locs.length === 0) return [];
+  const first = locs[0];
+  const distKm = (a: LocationItem, b: LocationItem) => {
+    const dLat = (b.lat - a.lat) * 110.54;
+    const dLon = (b.lon - a.lon) * 111.32 * Math.cos((a.lat * Math.PI) / 180);
+    return Math.hypot(dLat, dLon);
+  };
+  const second = locs.slice(1).find((l) => distKm(first, l) > 15) ?? locs[1];
+  return second ? [first.id, second.id] : [first.id];
 }
 
 export function App() {
@@ -90,18 +103,18 @@ export function App() {
       setSettings(savedSettings);
       const validActive = locs.find((l) => l.id === savedActive)?.id ?? locs[0].id;
       setActiveId(validActive);
-      setCompareIds(locs.slice(0, 2).map((l) => l.id));
+      setCompareIds(pickDistinctCompareIds(locs));
 
       const hasGpsSaved = locs.some((l) => l.id === 'current-gps');
       if (!hasPicked && !hasGpsSaved) {
         setGpsDetecting(true);
         try {
-          const gpsLoc = await resolveCurrentLocationItem();
+          const gpsLoc = await resolveCurrentLocationItem(savedSettings.language);
           if (cancelled) return;
           const next = [gpsLoc, ...locs.filter((l) => l.id !== 'current-gps')];
           setLocations(next);
           setActiveId(gpsLoc.id);
-          setCompareIds(next.slice(0, 2).map((l) => l.id));
+          setCompareIds(pickDistinctCompareIds(next));
           void saveLocations(next);
           void saveActiveLocationId(gpsLoc.id);
           void saveHasPickedLocation();
@@ -117,14 +130,15 @@ export function App() {
     };
   }, []);
 
-  // Sync document data-theme & browser theme-color meta tag
+  // Sync document data-theme, lang & browser theme-color meta tag
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.lang = settings.language;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', settings.theme === 'dark' ? '#131922' : '#EBF0F3');
     }
-  }, [settings.theme]);
+  }, [settings.theme, settings.language]);
 
   // Capture PWA install prompt
   useEffect(() => {
@@ -244,10 +258,11 @@ export function App() {
     setGpsDetecting(true);
     setErrorMsg(null);
     try {
-      const gpsLoc = await resolveCurrentLocationItem();
+      const gpsLoc = await resolveCurrentLocationItem(settings.language);
       const filtered = locations.filter((l) => l.id !== 'current-gps');
       const next = [gpsLoc, ...filtered];
       setLocations(next);
+      setCompareIds(pickDistinctCompareIds(next));
       setShowGpsBanner(false);
       setScenes((prev) => {
         const copy = { ...prev };
@@ -308,9 +323,21 @@ export function App() {
     }
   };
 
+  const str = getStrings(settings.language);
+  const activeCityName = localizeCityName(activeLocation.name, settings.language);
   const statusTag = activeForecast
-    ? `${settings.theme === 'dark' ? 'NIGHT' : settings.ecoMode ? 'STATIC' : 'LIVE'} · ${getWeatherInfo(activeForecast.current.weatherCode).category.toUpperCase()}`
-    : 'LOADING';
+    ? `${
+        settings.theme === 'dark'
+          ? settings.language === 'ro'
+            ? 'NOAPTE'
+            : 'NIGHT'
+          : settings.ecoMode
+            ? 'STATIC'
+            : 'LIVE'
+      } · ${getWeatherInfo(activeForecast.current.weatherCode, settings.language).label.toUpperCase()}`
+    : settings.language === 'ro'
+      ? 'SE ÎNCARCĂ'
+      : 'LOADING';
 
   const latStr = `${Math.abs(activeLocation.lat).toFixed(4)}° ${activeLocation.lat >= 0 ? 'N' : 'S'}`;
   const lonStr = `${Math.abs(activeLocation.lon).toFixed(4)}° ${activeLocation.lon >= 0 ? 'E' : 'W'}`;
@@ -332,7 +359,7 @@ export function App() {
             >
               <span className="flex min-w-0 items-center gap-2">
                 <MapPin className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
-                <span className="truncate">{activeLocation.name} (50m Radius)</span>
+                <span className="truncate">{activeCityName}</span>
               </span>
               <Search className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
             </button>
@@ -396,7 +423,7 @@ export function App() {
                 aria-label="Light mode"
               >
                 <Sun className="h-3.5 w-3.5" />
-                <span>Light</span>
+                <span>{str.light}</span>
               </button>
               <button
                 type="button"
@@ -409,7 +436,7 @@ export function App() {
                 aria-label="Dark mode"
               >
                 <Moon className="h-3.5 w-3.5" />
-                <span>Dark</span>
+                <span>{str.dark}</span>
               </button>
             </div>
 
@@ -425,7 +452,7 @@ export function App() {
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" />
-                <span>Weather</span>
+                <span>{str.weather}</span>
               </button>
               <button
                 type="button"
@@ -437,7 +464,7 @@ export function App() {
                 }`}
               >
                 <GitCompareArrows className="h-3.5 w-3.5" />
-                <span>Compare</span>
+                <span>{str.compare}</span>
               </button>
             </div>
 
@@ -462,7 +489,7 @@ export function App() {
         {showGpsBanner && (
           <div className="card-ink flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
             <span className="font-semibold text-[var(--text-primary)]">
-              Showing {activeLocation.name} — tap to use your real location
+              {str.showingBanner(activeCityName)}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -471,14 +498,14 @@ export function App() {
                 className="btn-primary-ink inline-flex items-center gap-1 px-3 py-1 font-bold"
               >
                 <Navigation className="h-3 w-3" />
-                Use My Location
+                {str.useMyLocation}
               </button>
               <button
                 type="button"
                 onClick={() => setShowGpsBanner(false)}
                 className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Dismiss
+                {str.dismiss}
               </button>
             </div>
           </div>
@@ -500,8 +527,9 @@ export function App() {
                     scene={activeScene}
                     current={activeForecast.current}
                     ecoMode={settings.ecoMode}
-                    locationName={activeLocation.name}
+                    locationName={activeCityName}
                     theme={settings.theme}
+                    lang={settings.language}
                     onToggleEcoMode={() =>
                       handleSettingsChange({ ...settings, ecoMode: !settings.ecoMode })
                     }
@@ -524,7 +552,7 @@ export function App() {
             </>
           ) : (
             <div className="card-ink p-12 text-center text-sm font-semibold text-[var(--text-secondary)]">
-              Loading multi-source weather & 50m diorama for {activeLocation.name}…
+              {str.loadingScene(activeCityName)}
             </div>
           )
         ) : (
@@ -557,7 +585,7 @@ export function App() {
             }`}
           >
             <CloudSun className="h-5 w-5" />
-            <span>Weather</span>
+            <span>{str.weather}</span>
           </button>
 
           <button
@@ -570,7 +598,7 @@ export function App() {
             }`}
           >
             <GitCompareArrows className="h-5 w-5" />
-            <span>Compare</span>
+            <span>{str.compare}</span>
           </button>
 
           <button
@@ -583,7 +611,7 @@ export function App() {
             }`}
           >
             <Wind className="h-5 w-5" />
-            <span>Air & Pollen</span>
+            <span>{str.airAndPollen}</span>
           </button>
 
           <button
@@ -592,7 +620,7 @@ export function App() {
             className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl border-[1.5px] border-transparent px-2 py-1 text-[11px] font-bold text-[var(--text-secondary)]"
           >
             <Settings className="h-5 w-5" />
-            <span>Settings</span>
+            <span>{str.settings}</span>
           </button>
         </div>
       </nav>
@@ -602,6 +630,7 @@ export function App() {
         onClose={() => setDrawerOpen(false)}
         locations={locations}
         activeId={activeLocation.id}
+        lang={settings.language}
         onSelect={handleSelectLocation}
         onAdd={handleAddLocation}
         onRemove={handleRemoveLocation}

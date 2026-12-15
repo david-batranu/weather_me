@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, CloudRain, Droplets, Layers, Sun, Wind } from 'lucide-react';
+import { getStrings } from '../../i18n/translations';
 import type { AggregatedForecast, UserSettings } from '../../types/weather';
 import { getWeatherInfo } from '../../services/providers/wmo';
 import { formatTemp, formatWind } from '../../utils/format';
@@ -11,21 +12,29 @@ interface CurrentHeroProps {
   uvIndex?: number | null;
 }
 
-function getUvCategory(uv: number): string {
-  if (uv < 3) return 'Low';
-  if (uv < 6) return 'Mod';
-  if (uv < 8) return 'High';
-  return 'Very High';
-}
-
 export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
   const [showSources, setShowSources] = useState(false);
+  const str = getStrings(settings.language);
   const { current, sources, agreement, tempSpread, daily } = forecast;
-  const info = getWeatherInfo(current.weatherCode);
+  const info = getWeatherInfo(current.weatherCode, settings.language);
   const today = daily[0];
 
   const effectiveUv = uvIndex ?? today?.uvIndexMax ?? null;
   const precipProb = today?.precipitationProbabilityMax ?? 0;
+
+  const uvLabel = (uv: number) => {
+    if (uv < 3) return str.uvLow;
+    if (uv < 6) return str.uvMod;
+    if (uv < 8) return str.uvHigh;
+    return str.uvVeryHigh;
+  };
+
+  const agreementLabel =
+    agreement === 'high'
+      ? str.agreementHigh
+      : agreement === 'medium'
+        ? str.agreementMedium
+        : str.agreementLow;
 
   return (
     <div className="flex flex-col justify-between bg-[var(--bg-inset)] p-5 lg:border-l-[1.5px] lg:border-[var(--border-ink)]">
@@ -38,7 +47,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               <span className="text-3xl font-bold sm:text-4xl">{settings.tempUnit}</span>
             </div>
             <p className="mt-1 text-base font-bold text-[var(--text-primary)]">
-              {info.label} · Feels like {formatTemp(current.apparentTemperature, settings.tempUnit)}
+              {info.label} · {str.feelsLike} {formatTemp(current.apparentTemperature, settings.tempUnit)}
             </p>
             {today && (
               <p className="mt-0.5 font-mono text-xs font-semibold text-[var(--text-secondary)]">
@@ -63,7 +72,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
                 {precipProb}%
               </p>
-              <p className="text-[11px] font-medium text-[var(--text-secondary)]">Precipitation</p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.precipitation}</p>
             </div>
           </div>
 
@@ -73,7 +82,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
                 {current.humidity}%
               </p>
-              <p className="text-[11px] font-medium text-[var(--text-secondary)]">Humidity</p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.humidity}</p>
             </div>
           </div>
 
@@ -83,7 +92,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
                 {formatWind(current.windSpeed, settings.windUnit)}
               </p>
-              <p className="text-[11px] font-medium text-[var(--text-secondary)]">Wind</p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.wind}</p>
             </div>
           </div>
 
@@ -91,9 +100,9 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
             <Sun className="h-6 w-6 shrink-0 text-[var(--accent-warm)]" />
             <div>
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
-                {effectiveUv != null ? `${effectiveUv.toFixed(1)} ${getUvCategory(effectiveUv)}` : '—'}
+                {effectiveUv != null ? `${effectiveUv.toFixed(1)} ${uvLabel(effectiveUv)}` : '—'}
               </p>
-              <p className="text-[11px] font-medium text-[var(--text-secondary)]">UV Index</p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.uvIndex}</p>
             </div>
           </div>
         </div>
@@ -107,7 +116,8 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
           >
             <Layers className="h-3.5 w-3.5" />
             <span>
-              {sources.length} sources · {formatTemp(tempSpread.min, settings.tempUnit)}–
+              {sources.length} {sources.length === 1 ? str.source : str.sources} ·{' '}
+              {formatTemp(tempSpread.min, settings.tempUnit)}–
               {formatTemp(tempSpread.max, settings.tempUnit)}
             </span>
             {showSources ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -117,7 +127,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
         {showSources && (
           <div className="mt-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              Source Breakdown ({agreement} agreement)
+              {str.sourceBreakdown} ({agreementLabel})
             </p>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {sources.map((src) => (
@@ -128,7 +138,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
                   <div>
                     <p className="font-semibold text-[var(--text-primary)]">{src.sourceName}</p>
                     <p className="text-[10px] text-[var(--text-secondary)]">
-                      {getWeatherInfo(src.current.weatherCode).label} ·{' '}
+                      {getWeatherInfo(src.current.weatherCode, settings.language).label} ·{' '}
                       {formatWind(src.current.windSpeed, settings.windUnit)}
                     </p>
                   </div>

@@ -1,3 +1,4 @@
+import type { Lang } from '../i18n/translations';
 import type { LocationItem } from '../types/weather';
 
 interface OpenMeteoGeoResult {
@@ -67,13 +68,13 @@ export const ROMANIA_QUICK_CITIES: LocationItem[] = [
   },
 ];
 
-export async function searchLocations(query: string): Promise<LocationItem[]> {
+export async function searchLocations(query: string, lang: Lang = 'en'): Promise<LocationItem[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
   const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
     trimmed,
-  )}&count=8&language=en&format=json`;
+  )}&count=8&language=${lang}&format=json`;
 
   const res = await fetch(url);
   if (!res.ok) {

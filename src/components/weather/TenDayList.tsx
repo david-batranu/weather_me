@@ -1,3 +1,4 @@
+import { getStrings } from '../../i18n/translations';
 import type { AggregatedDailyPoint, UserSettings } from '../../types/weather';
 import { formatDayLabel, formatTemp } from '../../utils/format';
 import { WeatherIcon } from './WeatherIcon';
@@ -10,6 +11,7 @@ interface TenDayListProps {
 export function TenDayList({ daily, settings }: TenDayListProps) {
   if (daily.length === 0) return null;
 
+  const str = getStrings(settings.language);
   const globalMin = Math.min(...daily.map((d) => d.tempMin));
   const globalMax = Math.max(...daily.map((d) => d.tempMax));
   const span = Math.max(1, globalMax - globalMin);
@@ -17,7 +19,7 @@ export function TenDayList({ daily, settings }: TenDayListProps) {
   return (
     <section className="card-ink p-5">
       <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-        10-Day Consensus Forecast
+        {str.tenDayForecast}
       </h2>
       <div className="max-w-2xl divide-y divide-[var(--border-ink)]/15">
         {daily.map((d, idx) => {
@@ -29,7 +31,7 @@ export function TenDayList({ daily, settings }: TenDayListProps) {
               className="grid min-h-[52px] grid-cols-[minmax(90px,125px)_34px_50px_1fr] items-center gap-2.5 py-2.5 text-sm sm:gap-4"
             >
               <span className="truncate font-semibold text-[var(--text-primary)]">
-                {formatDayLabel(d.date, idx)}
+                {formatDayLabel(d.date, idx, settings.language)}
               </span>
 
               <WeatherIcon code={d.weatherCode} isDay={settings.theme === 'light'} className="h-7 w-7" />

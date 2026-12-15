@@ -481,6 +481,7 @@ export async function fetchMicroMapScene(
       ...cached,
       sceneMode,
       landmarkName: landmark?.landmarkName,
+      landmarkNameRo: landmark?.landmarkNameRo,
     };
   }
 
@@ -523,6 +524,7 @@ export async function fetchMicroMapScene(
         ...parsed,
         sceneMode,
         landmarkName: landmark?.landmarkName,
+        landmarkNameRo: landmark?.landmarkNameRo,
       }
     : buildProceduralScene(targetLat, targetLon, displayRadius);
 

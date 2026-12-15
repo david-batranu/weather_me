@@ -1,3 +1,4 @@
+import type { Lang } from '../i18n/translations';
 import type { LocationItem } from '../types/weather';
 
 /**
@@ -34,17 +35,17 @@ export function getCoarseCurrentPosition(): Promise<{
   });
 }
 
-export async function resolveCurrentLocationItem(): Promise<LocationItem> {
+export async function resolveCurrentLocationItem(lang: Lang = 'en'): Promise<LocationItem> {
   const { lat, lon, accuracy } = await getCoarseCurrentPosition();
 
   // Best-effort reverse geocode via BigDataCloud free client endpoint, fallback to coords
-  let name = 'Current Location';
+  let name = lang === 'ro' ? 'Locația curentă' : 'Current Location';
   let region: string | undefined;
   let country = 'Local';
 
   try {
     const res = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${lang}`,
     );
     if (res.ok) {
       const data = (await res.json()) as {

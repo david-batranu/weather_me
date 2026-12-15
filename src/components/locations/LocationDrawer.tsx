@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MapPin, Navigation, Plus, Search, Trash2, X } from 'lucide-react';
+import { getStrings, localizeCityName, localizeCountryName, type Lang } from '../../i18n/translations';
 import type { LocationItem } from '../../types/weather';
 import { ROMANIA_QUICK_CITIES, searchLocations } from '../../services/geocoding';
 
@@ -8,6 +9,7 @@ interface LocationDrawerProps {
   onClose: () => void;
   locations: LocationItem[];
   activeId: string;
+  lang: Lang;
   onSelect: (id: string) => void;
   onAdd: (loc: LocationItem) => void;
   onRemove: (id: string) => void;
@@ -19,6 +21,7 @@ export function LocationDrawer({
   onClose,
   locations,
   activeId,
+  lang,
   onSelect,
   onAdd,
   onRemove,
@@ -29,6 +32,7 @@ export function LocationDrawer({
   const [searching, setSearching] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const str = getStrings(lang);
 
   if (!open) return null;
 
@@ -41,7 +45,7 @@ export function LocationDrawer({
     }
     setSearching(true);
     try {
-      const found = await searchLocations(val);
+      const found = await searchLocations(val, lang);
       setResults(found);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Search failed');
@@ -67,7 +71,7 @@ export function LocationDrawer({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center">
       <div className="card-ink max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-b-none p-5 sm:rounded-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[var(--text-primary)]">Locations (50m Radius)</h2>
+          <h2 className="text-base font-bold text-[var(--text-primary)]">{str.locationsTitle}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -85,7 +89,7 @@ export function LocationDrawer({
               type="text"
               value={query}
               onChange={(e) => handleSearch(e.target.value)}
-              placeholder="Search city (e.g. București, Brașov, Cluj)..."
+              placeholder={str.searchPlaceholder}
               className="w-full rounded-lg border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] py-2 pr-3 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:bg-[var(--bg-card)] focus:outline-none"
             />
           </div>
@@ -96,18 +100,18 @@ export function LocationDrawer({
             className="btn-primary-ink inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold disabled:opacity-50"
           >
             <Navigation className="h-3.5 w-3.5" />
-            <span>{gpsLoading ? 'Locating…' : 'GPS'}</span>
+            <span>{gpsLoading ? str.locating : str.gps}</span>
           </button>
         </div>
 
         {error && <p className="mt-2 text-xs font-semibold text-[var(--accent-brick)]">{error}</p>}
 
-        {searching && <p className="mt-3 text-xs text-[var(--text-secondary)]">Searching…</p>}
+        {searching && <p className="mt-3 text-xs text-[var(--text-secondary)]">{str.searching}</p>}
 
         {results.length > 0 && (
           <div className="mt-3 space-y-1.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              Search Results
+              {str.searchResults}
             </p>
             {results.map((r) => (
               <button
@@ -122,9 +126,11 @@ export function LocationDrawer({
                 className="flex w-full items-center justify-between rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-left text-xs hover:bg-[var(--bg-card)]"
               >
                 <div>
-                  <span className="font-bold text-[var(--text-primary)]">{r.name}</span>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    {localizeCityName(r.name, lang)}
+                  </span>
                   <span className="ml-1.5 text-[var(--text-secondary)]">
-                    {[r.region, r.country].filter(Boolean).join(', ')}
+                    {[r.region, localizeCountryName(r.country, lang)].filter(Boolean).join(', ')}
                   </span>
                 </div>
                 <Plus className="h-4 w-4 text-[var(--accent-primary)]" />
@@ -135,7 +141,7 @@ export function LocationDrawer({
 
         <div className="mt-5">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Saved Locations
+            {str.savedLocations}
           </p>
           <div className="space-y-2">
             {locations.map((loc) => (
@@ -155,9 +161,11 @@ export function LocationDrawer({
                 >
                   <MapPin className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
                   <div>
-                    <p className="font-bold text-[var(--text-primary)]">{loc.name}</p>
+                    <p className="font-bold text-[var(--text-primary)]">
+                      {localizeCityName(loc.name, lang)}
+                    </p>
                     <p className="text-[11px] text-[var(--text-secondary)]">
-                      {[loc.region, loc.country].filter(Boolean).join(', ')}
+                      {[loc.region, localizeCountryName(loc.country, lang)].filter(Boolean).join(', ')}
                     </p>
                   </div>
                 </button>
@@ -178,7 +186,7 @@ export function LocationDrawer({
 
         <div className="mt-5">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Quick Add · Romania
+            {str.quickAddRomania}
           </p>
           <div className="flex flex-wrap gap-2">
             {ROMANIA_QUICK_CITIES.map((city) => {
@@ -194,7 +202,7 @@ export function LocationDrawer({
                   }}
                   className="rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card)] disabled:opacity-40"
                 >
-                  {city.name}
+                  {localizeCityName(city.name, lang)}
                 </button>
               );
             })}

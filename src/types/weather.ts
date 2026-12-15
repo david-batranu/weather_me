@@ -177,6 +177,7 @@ export interface MicroMapScene {
   isProceduralFallback: boolean;
   sceneMode?: 'osm-50m' | 'landmark' | 'stylized';
   landmarkName?: string;
+  landmarkNameRo?: string;
   buildings: DioramaBuilding[];
   paths: DioramaPath[];
   areas: DioramaArea[];
@@ -185,6 +186,7 @@ export interface MicroMapScene {
 
 export interface UserSettings {
   theme: 'light' | 'dark';
+  language: 'en' | 'ro';
   tempUnit: 'C' | 'F';
   windUnit: 'kmh' | 'mph';
   aqiScale: 'eu' | 'us';

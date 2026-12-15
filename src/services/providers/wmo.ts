@@ -1,48 +1,64 @@
 import type { WeatherCategory, WeatherCodeInfo } from '../../types/weather';
 
-const WMO_TABLE: Record<number, { label: string; category: WeatherCategory }> = {
-  0: { label: 'Clear sky', category: 'clear' },
-  1: { label: 'Mainly clear', category: 'clear' },
-  2: { label: 'Partly cloudy', category: 'partly-cloudy' },
-  3: { label: 'Overcast', category: 'cloudy' },
-  45: { label: 'Fog', category: 'fog' },
-  48: { label: 'Rime fog', category: 'fog' },
-  51: { label: 'Light drizzle', category: 'drizzle' },
-  53: { label: 'Drizzle', category: 'drizzle' },
-  55: { label: 'Dense drizzle', category: 'drizzle' },
-  56: { label: 'Freezing drizzle', category: 'drizzle' },
-  57: { label: 'Freezing drizzle', category: 'drizzle' },
-  61: { label: 'Light rain', category: 'rain' },
-  63: { label: 'Moderate rain', category: 'rain' },
-  65: { label: 'Heavy rain', category: 'rain' },
-  66: { label: 'Freezing rain', category: 'rain' },
-  67: { label: 'Freezing rain', category: 'rain' },
-  71: { label: 'Light snow', category: 'snow' },
-  73: { label: 'Snow', category: 'snow' },
-  75: { label: 'Heavy snow', category: 'snow' },
-  77: { label: 'Snow grains', category: 'snow' },
-  80: { label: 'Rain showers', category: 'rain' },
-  81: { label: 'Showers', category: 'rain' },
-  82: { label: 'Heavy showers', category: 'rain' },
-  85: { label: 'Snow showers', category: 'snow' },
-  86: { label: 'Heavy snow showers', category: 'snow' },
-  95: { label: 'Thunderstorm', category: 'thunderstorm' },
-  96: { label: 'Thunderstorm & hail', category: 'thunderstorm' },
-  99: { label: 'Severe thunderstorm', category: 'thunderstorm' },
+const WMO_TABLE: Record<number, { label: string; labelRo: string; category: WeatherCategory }> = {
+  0: { label: 'Clear sky', labelRo: 'Cer senin', category: 'clear' },
+  1: { label: 'Mainly clear', labelRo: 'Predominant senin', category: 'clear' },
+  2: { label: 'Partly cloudy', labelRo: 'Parțial noros', category: 'partly-cloudy' },
+  3: { label: 'Overcast', labelRo: 'Acoperit', category: 'cloudy' },
+  45: { label: 'Fog', labelRo: 'Ceață', category: 'fog' },
+  48: { label: 'Rime fog', labelRo: 'Ceață cu chiciură', category: 'fog' },
+  51: { label: 'Light drizzle', labelRo: 'Burniță slabă', category: 'drizzle' },
+  53: { label: 'Drizzle', labelRo: 'Burniță', category: 'drizzle' },
+  55: { label: 'Dense drizzle', labelRo: 'Burniță densă', category: 'drizzle' },
+  56: { label: 'Freezing drizzle', labelRo: 'Burniță înghețată', category: 'drizzle' },
+  57: { label: 'Freezing drizzle', labelRo: 'Burniță înghețată', category: 'drizzle' },
+  61: { label: 'Light rain', labelRo: 'Ploaie slabă', category: 'rain' },
+  63: { label: 'Moderate rain', labelRo: 'Ploaie moderată', category: 'rain' },
+  65: { label: 'Heavy rain', labelRo: 'Ploaie torențială', category: 'rain' },
+  66: { label: 'Freezing rain', labelRo: 'Ploaie înghețată', category: 'rain' },
+  67: { label: 'Freezing rain', labelRo: 'Ploaie înghețată', category: 'rain' },
+  71: { label: 'Light snow', labelRo: 'Ninsoare slabă', category: 'snow' },
+  73: { label: 'Snow', labelRo: 'Ninsoare', category: 'snow' },
+  75: { label: 'Heavy snow', labelRo: 'Ninsoare abundentă', category: 'snow' },
+  77: { label: 'Snow grains', labelRo: 'Grăunțe de zăpadă', category: 'snow' },
+  80: { label: 'Rain showers', labelRo: 'Averse de ploaie', category: 'rain' },
+  81: { label: 'Showers', labelRo: 'Averse', category: 'rain' },
+  82: { label: 'Heavy showers', labelRo: 'Averse puternice', category: 'rain' },
+  85: { label: 'Snow showers', labelRo: 'Averse de ninsoare', category: 'snow' },
+  86: { label: 'Heavy snow showers', labelRo: 'Averse abundente de ninsoare', category: 'snow' },
+  95: { label: 'Thunderstorm', labelRo: 'Furtună', category: 'thunderstorm' },
+  96: { label: 'Thunderstorm & hail', labelRo: 'Furtună cu grindină', category: 'thunderstorm' },
+  99: { label: 'Severe thunderstorm', labelRo: 'Furtună severă', category: 'thunderstorm' },
 };
 
-export function getWeatherInfo(code: number): WeatherCodeInfo {
+export function getWeatherInfo(code: number, lang: 'en' | 'ro' = 'en'): WeatherCodeInfo {
   const entry = WMO_TABLE[code];
   if (entry) {
-    return { code, label: entry.label, category: entry.category };
+    return {
+      code,
+      label: lang === 'ro' ? entry.labelRo : entry.label,
+      category: entry.category,
+    };
   }
-  if (code >= 50 && code < 60) return { code, label: 'Drizzle', category: 'drizzle' };
-  if (code >= 60 && code < 70) return { code, label: 'Rain', category: 'rain' };
-  if (code >= 70 && code < 80) return { code, label: 'Snow', category: 'snow' };
-  if (code >= 80 && code < 85) return { code, label: 'Showers', category: 'rain' };
-  if (code >= 85 && code < 90) return { code, label: 'Snow showers', category: 'snow' };
-  if (code >= 95) return { code, label: 'Thunderstorm', category: 'thunderstorm' };
-  return { code, label: 'Cloudy', category: 'cloudy' };
+  if (code >= 50 && code < 60) {
+    return { code, label: lang === 'ro' ? 'Burniță' : 'Drizzle', category: 'drizzle' };
+  }
+  if (code >= 60 && code < 70) {
+    return { code, label: lang === 'ro' ? 'Ploaie' : 'Rain', category: 'rain' };
+  }
+  if (code >= 70 && code < 80) {
+    return { code, label: lang === 'ro' ? 'Ninsoare' : 'Snow', category: 'snow' };
+  }
+  if (code >= 80 && code < 85) {
+    return { code, label: lang === 'ro' ? 'Averse' : 'Showers', category: 'rain' };
+  }
+  if (code >= 85 && code < 90) {
+    return { code, label: lang === 'ro' ? 'Averse de ninsoare' : 'Snow showers', category: 'snow' };
+  }
+  if (code >= 95) {
+    return { code, label: lang === 'ro' ? 'Furtună' : 'Thunderstorm', category: 'thunderstorm' };
+  }
+  return { code, label: lang === 'ro' ? 'Noros' : 'Cloudy', category: 'cloudy' };
 }
 
 export function metNoSymbolToWmo(symbolCode?: string): number {
