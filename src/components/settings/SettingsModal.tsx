@@ -116,6 +116,17 @@ export function SettingsModal({
               <div className="flex shrink-0 overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)]">
                 <button
                   type="button"
+                  onClick={() => onChange({ ...settings, theme: 'system' })}
+                  className={`whitespace-nowrap px-2.5 py-1 font-bold ${
+                    settings.theme === 'system'
+                      ? 'bg-[var(--border-ink)] text-white'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {str.auto}
+                </button>
+                <button
+                  type="button"
                   onClick={() => onChange({ ...settings, theme: 'light' })}
                   className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 font-bold ${
                     settings.theme === 'light'

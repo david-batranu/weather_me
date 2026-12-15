@@ -51,15 +51,12 @@ export function getDefaultSettings(): UserSettings {
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const prefersRo =
     typeof navigator !== 'undefined' &&
     navigator.language?.toLowerCase().startsWith('ro');
 
   return {
-    theme: prefersDark ? 'dark' : 'light',
+    theme: 'system',
     language: prefersRo ? 'ro' : 'en',
     tempUnit: 'C',
     windUnit: 'kmh',

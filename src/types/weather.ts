@@ -185,7 +185,7 @@ export interface MicroMapScene {
 }
 
 export interface UserSettings {
-  theme: 'light' | 'dark';
+  theme: 'system' | 'light' | 'dark';
   language: 'en' | 'ro';
   tempUnit: 'C' | 'F';
   windUnit: 'kmh' | 'mph';

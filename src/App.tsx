@@ -88,6 +88,24 @@ export function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showGpsBanner, setShowGpsBanner] = useState(false);
   const [gpsDetecting, setGpsDetecting] = useState(false);
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+      : false,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    setSystemDark(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const resolvedTheme: 'light' | 'dark' =
+    settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : settings.theme;
+  const resolvedSettings: UserSettings = { ...settings, theme: resolvedTheme };
 
   // Hydrate locations & settings from IndexedDB, and auto-detect real location on first visit
   useEffect(() => {
@@ -133,13 +151,13 @@ export function App() {
 
   // Sync document data-theme, lang & browser theme-color meta tag
   useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.theme = resolvedTheme;
     document.documentElement.lang = settings.language;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', settings.theme === 'dark' ? '#131922' : '#EBF0F3');
+      meta.setAttribute('content', resolvedTheme === 'dark' ? '#131922' : '#EBF0F3');
     }
-  }, [settings.theme, settings.language]);
+  }, [resolvedTheme, settings.language]);
 
   // Capture PWA install prompt
   useEffect(() => {
@@ -328,7 +346,7 @@ export function App() {
   const activeCityName = localizeCityName(activeLocation.name, settings.language);
   const statusTag = activeForecast
     ? `${
-        settings.theme === 'dark'
+        resolvedTheme === 'dark'
           ? settings.language === 'ro'
             ? 'NOAPTE'
             : 'NIGHT'
@@ -397,22 +415,34 @@ export function App() {
               onClick={() =>
                 handleSettingsChange({
                   ...settings,
-                  theme: settings.theme === 'light' ? 'dark' : 'light',
+                  theme: resolvedTheme === 'light' ? 'dark' : 'light',
                 })
               }
               className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-inset)] md:hidden"
               aria-label="Toggle Light/Dark theme"
               title="Toggle Light/Dark theme"
             >
-              {settings.theme === 'light' ? (
+              {resolvedTheme === 'light' ? (
                 <Moon className="h-4 w-4" />
               ) : (
                 <Sun className="h-4 w-4 text-[var(--accent-warm)]" />
               )}
             </button>
 
-            {/* Full Light / Dark Theme Toggle on Desktop */}
+            {/* Full Auto / Light / Dark Theme Toggle on Desktop */}
             <div className="hidden overflow-hidden rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] text-xs md:flex">
+              <button
+                type="button"
+                onClick={() => handleSettingsChange({ ...settings, theme: 'system' })}
+                className={`px-2.5 py-1.5 font-bold transition ${
+                  settings.theme === 'system'
+                    ? 'bg-[var(--border-ink)] text-white'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+                aria-label="Auto system theme"
+              >
+                {str.auto}
+              </button>
               <button
                 type="button"
                 onClick={() => handleSettingsChange({ ...settings, theme: 'light' })}
@@ -471,7 +501,7 @@ export function App() {
 
             <span className="hidden items-center gap-1 rounded-md border-[1.5px] border-[var(--border-ink)] bg-[var(--accent-primary)] px-2.5 py-1 font-mono text-[10px] font-bold text-white lg:inline-flex">
               {statusTag}
-              {settings.theme === 'dark' && <Moon className="h-2.5 w-2.5" />}
+              {resolvedTheme === 'dark' && <Moon className="h-2.5 w-2.5" />}
             </span>
 
             <button
@@ -529,7 +559,7 @@ export function App() {
                     current={activeForecast.current}
                     ecoMode={settings.ecoMode}
                     locationName={activeCityName}
-                    theme={settings.theme}
+                    theme={resolvedTheme}
                     lang={settings.language}
                     onToggleEcoMode={() =>
                       handleSettingsChange({ ...settings, ecoMode: !settings.ecoMode })
@@ -537,7 +567,7 @@ export function App() {
                   />
                   <CurrentHero
                     forecast={activeForecast}
-                    settings={settings}
+                    settings={resolvedSettings}
                     uvIndex={activeAq?.current.uvIndex}
                   />
                 </div>
@@ -546,10 +576,10 @@ export function App() {
               <HourlyStrip
                 hourly={activeForecast.hourly}
                 currentTime={activeForecast.current.time}
-                settings={settings}
+                settings={resolvedSettings}
               />
-              <AirQualityCard airQuality={activeAq} settings={settings} />
-              <TenDayList daily={activeForecast.daily} settings={settings} />
+              <AirQualityCard airQuality={activeAq} settings={resolvedSettings} />
+              <TenDayList daily={activeForecast.daily} settings={resolvedSettings} />
 
               <footer className="pt-2 text-center font-mono text-[11px] text-[var(--text-secondary)]">
                 LOC: {latStr}, {lonStr} | RAD: 50M · OpenStreetMap · Open-Meteo · MET Norway
@@ -568,7 +598,7 @@ export function App() {
             onOpenLocations={() => setDrawerOpen(true)}
             forecasts={forecasts}
             airQualities={airQualities}
-            settings={settings}
+            settings={resolvedSettings}
             loadingIds={loadingIds}
           />
         )}
