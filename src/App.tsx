@@ -14,6 +14,7 @@ import {
 import type {
   AggregatedForecast,
   AirQualityData,
+  ForecastIndex,
   LocationItem,
   MicroMapScene,
   UserSettings,
@@ -325,6 +326,12 @@ export function App() {
   const isActiveLoading = Boolean(loadingIds[activeLocation.id]);
 
   const [activeBottomNav, setActiveBottomNav] = useState<'weather' | 'compare' | 'air'>('weather');
+  const [hourlyIndex, setHourlyIndex] = useState<ForecastIndex>('temp');
+
+  const handleSelectHeroIndex = (idx: ForecastIndex) => {
+    setHourlyIndex(idx);
+    document.getElementById('hourly-forecast-section')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const handleBottomNav = (dest: 'weather' | 'compare' | 'air') => {
     setActiveBottomNav(dest);
@@ -569,6 +576,7 @@ export function App() {
                     forecast={activeForecast}
                     settings={resolvedSettings}
                     uvIndex={activeAq?.current.uvIndex}
+                    onSelectIndex={handleSelectHeroIndex}
                   />
                 </div>
               </section>
@@ -577,9 +585,16 @@ export function App() {
                 hourly={activeForecast.hourly}
                 currentTime={activeForecast.current.time}
                 settings={resolvedSettings}
+                airQuality={activeAq}
+                selectedIndex={hourlyIndex}
+                onSelectIndex={setHourlyIndex}
               />
               <AirQualityCard airQuality={activeAq} settings={resolvedSettings} />
-              <TenDayList daily={activeForecast.daily} settings={resolvedSettings} />
+              <TenDayList
+                daily={activeForecast.daily}
+                settings={resolvedSettings}
+                airQuality={activeAq}
+              />
 
               <footer className="pt-2 text-center font-mono text-[11px] text-[var(--text-secondary)]">
                 LOC: {latStr}, {lonStr} | RAD: 50M · OpenStreetMap · Open-Meteo · MET Norway

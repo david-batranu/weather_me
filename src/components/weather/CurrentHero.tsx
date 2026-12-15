@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, CloudRain, Droplets, Layers, Sun, Wind } from 'lucide-react';
 import { getStrings } from '../../i18n/translations';
-import type { AggregatedForecast, UserSettings } from '../../types/weather';
+import type { AggregatedForecast, ForecastIndex, UserSettings } from '../../types/weather';
 import { getWeatherInfo } from '../../services/providers/wmo';
 import { formatTemp, formatWind } from '../../utils/format';
 import { WeatherIcon } from './WeatherIcon';
@@ -10,9 +10,10 @@ interface CurrentHeroProps {
   forecast: AggregatedForecast;
   settings: UserSettings;
   uvIndex?: number | null;
+  onSelectIndex?: (idx: ForecastIndex) => void;
 }
 
-export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
+export function CurrentHero({ forecast, settings, uvIndex, onSelectIndex }: CurrentHeroProps) {
   const [showSources, setShowSources] = useState(false);
   const str = getStrings(settings.language);
   const { current, sources, agreement, tempSpread, daily } = forecast;
@@ -64,9 +65,13 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
           />
         </div>
 
-        {/* Icon-Driven 2x2 Metrics Grid */}
+        {/* Icon-Driven 2x2 Metrics Grid (tap any tile to view hourly breakdown) */}
         <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+          <button
+            type="button"
+            onClick={() => onSelectIndex?.('rain')}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 text-left shadow-[2px_2px_0_var(--shadow-ink)] transition hover:bg-[var(--bg-inset)]"
+          >
             <CloudRain className="h-6 w-6 shrink-0 text-[var(--accent-primary)]" />
             <div>
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
@@ -74,9 +79,13 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               </p>
               <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.precipitation}</p>
             </div>
-          </div>
+          </button>
 
-          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+          <button
+            type="button"
+            onClick={() => onSelectIndex?.('humidity')}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 text-left shadow-[2px_2px_0_var(--shadow-ink)] transition hover:bg-[var(--bg-inset)]"
+          >
             <Droplets className="h-6 w-6 shrink-0 text-[var(--accent-primary)]" />
             <div>
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
@@ -84,9 +93,13 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               </p>
               <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.humidity}</p>
             </div>
-          </div>
+          </button>
 
-          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+          <button
+            type="button"
+            onClick={() => onSelectIndex?.('wind')}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 text-left shadow-[2px_2px_0_var(--shadow-ink)] transition hover:bg-[var(--bg-inset)]"
+          >
             <Wind className="h-6 w-6 shrink-0 text-[var(--text-secondary)]" />
             <div>
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
@@ -94,9 +107,13 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               </p>
               <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.wind}</p>
             </div>
-          </div>
+          </button>
 
-          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+          <button
+            type="button"
+            onClick={() => onSelectIndex?.('uv')}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 text-left shadow-[2px_2px_0_var(--shadow-ink)] transition hover:bg-[var(--bg-inset)]"
+          >
             <Sun className="h-6 w-6 shrink-0 text-[var(--accent-warm)]" />
             <div>
               <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
@@ -104,7 +121,7 @@ export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
               </p>
               <p className="text-[11px] font-medium text-[var(--text-secondary)]">{str.uvIndex}</p>
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Multi-Source Agreement Pill */}

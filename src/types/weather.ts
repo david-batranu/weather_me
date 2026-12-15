@@ -42,12 +42,17 @@ export interface CurrentConditions {
   weatherCode: number;
 }
 
+export type ForecastIndex = 'temp' | 'rain' | 'wind' | 'uv' | 'humidity' | 'aqi';
+
 export interface HourlyPoint {
   time: string;
   temperature: number;
   precipitationProbability: number;
   precipitation: number;
   windSpeed: number;
+  windDirection?: number;
+  humidity?: number;
+  uvIndex?: number;
   weatherCode: number;
   isDay: boolean;
 }
@@ -60,6 +65,7 @@ export interface DailyPoint {
   precipitationProbabilityMax: number;
   windSpeedMax: number;
   uvIndexMax?: number;
+  humidityMean?: number;
   sunrise?: string;
   sunset?: string;
   weatherCode: number;

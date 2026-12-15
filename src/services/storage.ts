@@ -11,7 +11,7 @@ const KEYS = {
   LOCATIONS: 'wm:locations:v1',
   ACTIVE_ID: 'wm:active_location:v1',
   SETTINGS: 'wm:settings:v1',
-  FORECAST_PREFIX: 'wm:forecast:v1:',
+  FORECAST_PREFIX: 'wm:forecast:v2:',
   AQ_PREFIX: 'wm:aq:v1:',
   SCENE_PREFIX: 'wm:scene:v6:',
   HAS_PICKED_LOCATION: 'wm:has_picked_location:v1',

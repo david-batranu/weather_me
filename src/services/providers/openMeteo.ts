@@ -36,6 +36,9 @@ interface OpenMeteoResponse {
     precipitation_probability?: Array<number | null>;
     precipitation?: Array<number | null>;
     wind_speed_10m?: Array<number | null>;
+    wind_direction_10m?: Array<number | null>;
+    relative_humidity_2m?: Array<number | null>;
+    uv_index?: Array<number | null>;
     weather_code?: Array<number | null>;
     is_day?: Array<number | null>;
   };
@@ -48,6 +51,7 @@ interface OpenMeteoResponse {
     precipitation_probability_max?: Array<number | null>;
     wind_speed_10m_max?: Array<number | null>;
     uv_index_max?: Array<number | null>;
+    relative_humidity_2m_mean?: Array<number | null>;
     sunrise?: string[];
     sunset?: string[];
   };
@@ -82,6 +86,9 @@ export async function fetchOpenMeteoModel(
       'precipitation',
       'weather_code',
       'wind_speed_10m',
+      'wind_direction_10m',
+      'relative_humidity_2m',
+      'uv_index',
       'is_day',
     ].join(','),
     daily: [
@@ -92,6 +99,7 @@ export async function fetchOpenMeteoModel(
       'precipitation_probability_max',
       'wind_speed_10m_max',
       'uv_index_max',
+      'relative_humidity_2m_mean',
       'sunrise',
       'sunset',
     ].join(','),
@@ -119,6 +127,9 @@ export async function fetchOpenMeteoModel(
       precipitationProbability: data.hourly?.precipitation_probability?.[i] ?? 0,
       precipitation: data.hourly?.precipitation?.[i] ?? 0,
       windSpeed: data.hourly?.wind_speed_10m?.[i] ?? 0,
+      windDirection: data.hourly?.wind_direction_10m?.[i] ?? undefined,
+      humidity: data.hourly?.relative_humidity_2m?.[i] ?? undefined,
+      uvIndex: data.hourly?.uv_index?.[i] ?? undefined,
       weatherCode: data.hourly?.weather_code?.[i] ?? c.weather_code ?? 2,
       isDay: (data.hourly?.is_day?.[i] ?? 1) === 1,
     });
@@ -137,6 +148,7 @@ export async function fetchOpenMeteoModel(
       precipitationProbabilityMax: data.daily.precipitation_probability_max?.[i] ?? 0,
       windSpeedMax: data.daily.wind_speed_10m_max?.[i] ?? 0,
       uvIndexMax: data.daily.uv_index_max?.[i] ?? undefined,
+      humidityMean: data.daily.relative_humidity_2m_mean?.[i] ?? undefined,
       sunrise: data.daily.sunrise?.[i],
       sunset: data.daily.sunset?.[i],
       weatherCode: data.daily.weather_code?.[i] ?? 2,

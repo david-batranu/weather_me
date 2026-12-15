@@ -95,12 +95,18 @@ export async function fetchAggregatedForecast(
     const matching = sources
       .map((s) => s.hourly[idx])
       .filter((h): h is HourlyPoint => Boolean(h));
+    const humidities = matching.map((m) => m.humidity).filter((v): v is number => v != null);
+    const uvs = matching.map((m) => m.uvIndex).filter((v): v is number => v != null);
+    const dirs = matching.map((m) => m.windDirection).filter((v): v is number => v != null);
     return {
       time: pt.time,
       temperature: Number(median(matching.map((m) => m.temperature)).toFixed(1)),
       precipitationProbability: Math.round(mean(matching.map((m) => m.precipitationProbability))),
       precipitation: Number(mean(matching.map((m) => m.precipitation)).toFixed(2)),
       windSpeed: Number(mean(matching.map((m) => m.windSpeed)).toFixed(1)),
+      windDirection: dirs.length > 0 ? dirs[0] : undefined,
+      humidity: humidities.length > 0 ? Math.round(mean(humidities)) : undefined,
+      uvIndex: uvs.length > 0 ? Number(mean(uvs).toFixed(1)) : undefined,
       weatherCode: modeCode(matching.map((m) => m.weatherCode)),
       isDay: pt.isDay,
     };
@@ -115,6 +121,7 @@ export async function fetchAggregatedForecast(
     const maxes = matching.map((m) => m.tempMax);
     const mins = matching.map((m) => m.tempMin);
     const uvs = matching.map((m) => m.uvIndexMax).filter((u): u is number => u != null);
+    const hums = matching.map((m) => m.humidityMean).filter((h): h is number => h != null);
 
     return {
       date: d.date,
@@ -134,6 +141,7 @@ export async function fetchAggregatedForecast(
       ),
       windSpeedMax: Number(mean(matching.map((m) => m.windSpeedMax)).toFixed(1)),
       uvIndexMax: uvs.length > 0 ? Number(mean(uvs).toFixed(1)) : undefined,
+      humidityMean: hums.length > 0 ? Math.round(mean(hums)) : undefined,
       sunrise: d.sunrise,
       sunset: d.sunset,
       weatherCode: modeCode(matching.map((m) => m.weatherCode)),
