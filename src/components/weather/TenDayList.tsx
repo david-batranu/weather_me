@@ -166,7 +166,7 @@ export function TenDayList({ daily, settings, airQuality }: TenDayListProps) {
                 return (
                   <>
                     <span
-                      className="inline-flex justify-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                      className="inline-flex justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                       style={{ backgroundColor: sev.color }}
                     >
                       {sev.label}
@@ -191,7 +191,7 @@ export function TenDayList({ daily, settings, airQuality }: TenDayListProps) {
                 return (
                   <>
                     <span
-                      className="inline-flex justify-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                      className="inline-flex justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                       style={{ backgroundColor: sev.color }}
                     >
                       {sev.label}
@@ -216,7 +216,7 @@ export function TenDayList({ daily, settings, airQuality }: TenDayListProps) {
                 return (
                   <>
                     <span
-                      className="inline-flex justify-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                      className="inline-flex justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                       style={{ backgroundColor: sev.color }}
                     >
                       {sev.label}
@@ -242,7 +242,7 @@ export function TenDayList({ daily, settings, airQuality }: TenDayListProps) {
                 return (
                   <>
                     <span
-                      className="inline-flex justify-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                      className="inline-flex justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                       style={{ backgroundColor: sev.color }}
                     >
                       {sev.label}
@@ -268,7 +268,7 @@ export function TenDayList({ daily, settings, airQuality }: TenDayListProps) {
           return (
             <div
               key={d.date}
-              className="grid min-h-[54px] grid-cols-[72px_54px_1fr] items-center gap-2 py-2.5 text-sm sm:grid-cols-[135px_66px_1fr] sm:gap-4"
+              className="grid min-h-[54px] grid-cols-[68px_64px_1fr] items-center gap-2 py-2.5 text-sm sm:grid-cols-[130px_76px_1fr] sm:gap-4"
             >
               <span className="truncate font-semibold text-[var(--text-primary)] sm:hidden">
                 {idx === 0 ? str.today : `${shortParts.bottom} ${shortParts.top}`}

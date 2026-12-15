@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Disclosure, DisclosurePanel } from 'react-aria-components';
 import { ChevronDown, ChevronUp, Flower2, ShieldAlert, Sparkles } from 'lucide-react';
 import { getStrings, type Lang } from '../../i18n/translations';
 import type { AirQualityData, PollenType, UserSettings } from '../../types/weather';
+import { formatHourLabel } from '../../utils/format';
 
 interface AirQualityCardProps {
   airQuality: AirQualityData | null;
   settings: UserSettings;
 }
+
+type PollutantKey = 'ozone' | 'pm25' | 'pm10' | 'no2';
 
 interface SeverityInfo {
   label: string;
@@ -15,15 +18,11 @@ interface SeverityInfo {
   pct: number;
 }
 
-function getPollutantSeverity(
-  kind: 'ozone' | 'pm25' | 'pm10' | 'no2',
-  val: number | null,
-  lang: Lang,
-): SeverityInfo {
+function getPollutantSeverity(kind: PollutantKey, val: number | null, lang: Lang): SeverityInfo {
   const str = getStrings(lang);
   if (val == null) return { label: str.aqiUnavailable, color: '#94A3B8', pct: 0 };
 
-  const thresholds: Record<typeof kind, [number, number, number, number]> = {
+  const thresholds: Record<PollutantKey, [number, number, number, number]> = {
     ozone: [50, 100, 130, 240],
     pm25: [10, 20, 25, 50],
     pm10: [20, 40, 50, 100],
@@ -37,17 +36,22 @@ function getPollutantSeverity(
   if (val < t2) return { label: str.aqiFair, color: '#58A6C8', pct };
   if (val < t3) return { label: str.aqiModerate, color: '#F2C14E', pct };
   if (val < t4) return { label: str.aqiPoor, color: '#C96A53', pct };
-  return { label: str.aqiVeryPoor, color: '#DC2626', pct: 100 };
+  return { label: str.aqiVeryPoorShort, color: '#DC2626', pct: 100 };
 }
 
 function getAqiBadge(val: number | null, scale: 'eu' | 'us', lang: Lang) {
   const str = getStrings(lang);
-  if (val == null) return { label: str.aqiUnavailable, cls: 'bg-[var(--bg-inset)] text-[var(--text-secondary)]' };
+  if (val == null) {
+    return { label: str.aqiUnavailable, cls: 'bg-[var(--bg-inset)] text-[var(--text-secondary)]' };
+  }
   if (scale === 'eu') {
     if (val <= 20) return { label: str.aqiGood, cls: 'bg-[var(--accent-sage)] text-white' };
     if (val <= 40) return { label: str.aqiFair, cls: 'bg-[#58A6C8] text-white' };
     if (val <= 60) return { label: str.aqiModerate, cls: 'bg-[var(--accent-warm)] text-[#2B2D31]' };
-    return { label: val <= 80 ? str.aqiPoor : str.aqiVeryPoor, cls: 'bg-[var(--accent-brick)] text-white' };
+    return {
+      label: val <= 80 ? str.aqiPoor : str.aqiVeryPoorShort,
+      cls: 'bg-[var(--accent-brick)] text-white',
+    };
   }
   if (val <= 50) return { label: str.aqiGood, cls: 'bg-[var(--accent-sage)] text-white' };
   if (val <= 100) return { label: str.aqiModerate, cls: 'bg-[var(--accent-warm)] text-[#2B2D31]' };
@@ -55,6 +59,23 @@ function getAqiBadge(val: number | null, scale: 'eu' | 'us', lang: Lang) {
 }
 
 export function AirQualityCard({ airQuality, settings }: AirQualityCardProps) {
+  const [selectedPollutant, setSelectedPollutant] = useState<PollutantKey>('ozone');
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const chartWrapRef = useRef<HTMLDivElement | null>(null);
+  const [chartWidth, setChartWidth] = useState<number>(320);
+
+  useEffect(() => {
+    const el = chartWrapRef.current;
+    if (!el) return;
+    const update = () => {
+      if (el.clientWidth > 100) setChartWidth(Math.round(el.clientWidth));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   if (!airQuality) return null;
 
   const str = getStrings(settings.language);
@@ -75,49 +96,107 @@ export function AirQualityCard({ airQuality, settings }: AirQualityCardProps) {
   const maxPollen = activePollen.length > 0 ? Math.max(...activePollen.map((p) => p.value)) : 0;
   const hasElevatedPollen = maxPollen >= 10;
 
-  const o3Series = hourly
-    .slice(0, 24)
-    .map((h) => h.ozone)
-    .filter((v): v is number => v != null);
+  // Slice 24h starting from current hour
+  const nowMs = Date.now();
+  let startIdx = 0;
+  for (let i = 0; i < hourly.length; i++) {
+    const ms = Date.parse(hourly[i].time);
+    if (Number.isFinite(ms) && ms <= nowMs) startIdx = i;
+  }
+  const windowHourly = hourly.slice(startIdx, startIdx + 24);
+  const seriesPoints = windowHourly
+    .map((h) => ({
+      time: h.time,
+      value:
+        selectedPollutant === 'ozone'
+          ? h.ozone
+          : selectedPollutant === 'pm25'
+            ? h.pm25
+            : selectedPollutant === 'pm10'
+              ? h.pm10
+              : h.no2 ?? null,
+    }))
+    .filter((pt): pt is { time: string; value: number } => pt.value != null);
 
-  const maxO3 = o3Series.length > 0 ? Math.max(...o3Series, 1) : 1;
-  const minO3 = o3Series.length > 0 ? Math.min(...o3Series) : 0;
-  const hasElevatedO3 = maxO3 >= 100 || (aqiVal ?? 0) > 40;
+  const maxVal = seriesPoints.length > 0 ? Math.max(...seriesPoints.map((p) => p.value)) : 1;
+  const minVal = seriesPoints.length > 0 ? Math.min(...seriesPoints.map((p) => p.value)) : 0;
+  const hasElevatedAq = (aqiVal ?? 0) > 40 || (current.ozone ?? 0) >= 100;
 
   const [pollenExpanded, setPollenExpanded] = useState(hasElevatedPollen);
-  const [trendExpanded, setTrendExpanded] = useState(hasElevatedO3);
+  const [trendExpanded, setTrendExpanded] = useState(hasElevatedAq);
 
   const pollutants: Array<{
-    key: 'ozone' | 'pm25' | 'pm10' | 'no2';
+    key: PollutantKey;
     title: string;
+    shortName: string;
     value: number | null;
     formatted: string;
   }> = [
     {
       key: 'ozone',
       title: str.ozone,
+      shortName: 'O₃',
       value: current.ozone,
       formatted: current.ozone != null ? `${Math.round(current.ozone)} µg/m³` : '—',
     },
     {
       key: 'pm25',
       title: 'PM2.5',
+      shortName: 'PM2.5',
       value: current.pm25,
       formatted: current.pm25 != null ? `${current.pm25.toFixed(1)} µg/m³` : '—',
     },
     {
       key: 'pm10',
       title: 'PM10',
+      shortName: 'PM10',
       value: current.pm10,
       formatted: current.pm10 != null ? `${current.pm10.toFixed(1)} µg/m³` : '—',
     },
     {
       key: 'no2',
       title: 'NO₂',
+      shortName: 'NO₂',
       value: current.no2,
       formatted: current.no2 != null ? `${current.no2.toFixed(1)} µg/m³` : '—',
     },
   ];
+
+  const activePollutantMeta = pollutants.find((p) => p.key === selectedPollutant) ?? pollutants[0];
+  const activeSev = getPollutantSeverity(selectedPollutant, activePollutantMeta.value, settings.language);
+
+  const handleSelectPollutant = (key: PollutantKey) => {
+    setSelectedPollutant(key);
+    setHoverIdx(null);
+    setTrendExpanded(true);
+  };
+
+  // Chart geometry (1 SVG unit = 1 CSS pixel)
+  const W = chartWidth;
+  const H = 126;
+  const padL = 34;
+  const padR = 12;
+  const padT = 14;
+  const padB = 24;
+  const plotW = Math.max(80, W - padL - padR);
+  const plotH = H - padT - padB;
+  const yMin = Math.max(0, Math.floor(minVal * 0.85));
+  const yMax = Math.max(yMin + 5, Math.ceil(maxVal * 1.15));
+  const ySpan = Math.max(1, yMax - yMin);
+
+  const xFor = (i: number) =>
+    padL + (seriesPoints.length <= 1 ? 0 : (i / (seriesPoints.length - 1)) * plotW);
+  const yFor = (v: number) => padT + plotH - ((v - yMin) / ySpan) * plotH;
+
+  let peakIdx = 0;
+  for (let i = 1; i < seriesPoints.length; i++) {
+    if (seriesPoints[i].value > seriesPoints[peakIdx].value) peakIdx = i;
+  }
+  const activePointIdx = hoverIdx != null && hoverIdx < seriesPoints.length ? hoverIdx : peakIdx;
+  const activePoint = seriesPoints[activePointIdx];
+
+  const formatVal = (v: number) =>
+    selectedPollutant === 'ozone' ? `${Math.round(v)}` : v.toFixed(1);
 
   return (
     <section id="air-quality-section" className="card-ink scroll-mt-20 p-5">
@@ -133,21 +212,29 @@ export function AirQualityCard({ airQuality, settings }: AirQualityCardProps) {
         </span>
       </div>
 
-      {/* 2x2 Pollutant Summary with Colored Severity Indicators */}
+      {/* Interactive 2x2 Pollutant Summary (click any card to view its 24h evolution) */}
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {pollutants.map((p) => {
           const sev = getPollutantSeverity(p.key, p.value, settings.language);
+          const isSelected = selectedPollutant === p.key;
           return (
-            <div
+            <button
               key={p.key}
-              className="flex flex-col justify-between rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3"
+              type="button"
+              onClick={() => handleSelectPollutant(p.key)}
+              aria-pressed={isSelected}
+              className={`flex cursor-pointer flex-col justify-between rounded-xl p-3 text-left transition ${
+                isSelected
+                  ? 'border-2 border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 shadow-[2px_2px_0_var(--shadow-ink)]'
+                  : 'border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] hover:bg-[var(--bg-card)]'
+              }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex w-full items-center justify-between gap-1">
                 <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
                   {p.title}
                 </span>
                 <span
-                  className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
+                  className="inline-flex items-center whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
                   style={{ backgroundColor: sev.color }}
                 >
                   {sev.label}
@@ -164,7 +251,7 @@ export function AirQualityCard({ airQuality, settings }: AirQualityCardProps) {
                   style={{ width: `${sev.pct}%`, backgroundColor: sev.color }}
                 />
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -190,14 +277,14 @@ export function AirQualityCard({ airQuality, settings }: AirQualityCardProps) {
           </span>
         )}
 
-        {o3Series.length > 2 && (
+        {seriesPoints.length > 2 && (
           <Button
             onPress={() => setTrendExpanded((v) => !v)}
             aria-expanded={trendExpanded}
             className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] px-3.5 py-1 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
           >
             <span>
-              {str.trend24hO3} ({str.peak} {Math.round(maxO3)})
+              {activePollutantMeta.shortName} · 24h ({str.peak} {formatVal(maxVal)})
             </span>
             {trendExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </Button>
@@ -223,32 +310,109 @@ export function AirQualityCard({ airQuality, settings }: AirQualityCardProps) {
         </Disclosure>
       )}
 
-      {o3Series.length > 2 && (
+      {/* Readable 24h Evolution Chart for Selected Pollutant */}
+      {seriesPoints.length > 2 && (
         <Disclosure isExpanded={trendExpanded}>
           <DisclosurePanel>
-            <div className="mt-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[var(--text-secondary)]">
-                <span>{str.trend24hTitle}</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {str.peak} {Math.round(maxO3)} µg/m³
+            <div className="mt-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-inset)] p-3.5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[var(--text-primary)]">
+                  {activePollutantMeta.title} · 24h
                 </span>
+                {activePoint && (
+                  <span className="font-mono text-[11px] font-bold text-[var(--text-primary)]">
+                    {formatHourLabel(activePoint.time)} → {formatVal(activePoint.value)} µg/m³
+                    {activePointIdx === peakIdx ? ` (${str.peak})` : ''}
+                  </span>
+                )}
               </div>
-              <svg viewBox="0 0 240 36" className="h-9 w-full overflow-visible">
-                <polyline
-                  fill="none"
-                  stroke="var(--accent-primary)"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points={o3Series
-                    .map((v, i) => {
-                      const x = (i / (o3Series.length - 1)) * 240;
-                      const y = 32 - ((v - minO3) / Math.max(1, maxO3 - minO3)) * 26;
-                      return `${x.toFixed(1)},${y.toFixed(1)}`;
-                    })
-                    .join(' ')}
-                />
-              </svg>
+
+              <div ref={chartWrapRef} className="w-full">
+                <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full select-none">
+                  {[0, 0.5, 1].map((frac) => {
+                    const v = yMin + frac * ySpan;
+                    const y = yFor(v);
+                    return (
+                      <g key={frac}>
+                        <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="var(--grid-line)" strokeWidth="1.2" />
+                        <text x={padL - 5} y={y + 3.5} textAnchor="end" fontSize="10" fill="var(--text-secondary)">
+                          {selectedPollutant === 'ozone' ? Math.round(v) : v.toFixed(0)}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* X-axis timestamps every 6 hours */}
+                  {seriesPoints.map((pt, i) => {
+                    if (i % 6 !== 0 && i !== seriesPoints.length - 1) return null;
+                    return (
+                      <text
+                        key={pt.time}
+                        x={xFor(i)}
+                        y={H - 5}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fill="var(--text-secondary)"
+                      >
+                        {formatHourLabel(pt.time)}
+                      </text>
+                    );
+                  })}
+
+                  {/* Soft area fill under curve */}
+                  <polygon
+                    fill={activeSev.color}
+                    fillOpacity="0.18"
+                    points={[
+                      `${xFor(0).toFixed(1)},${(padT + plotH).toFixed(1)}`,
+                      ...seriesPoints.map((pt, i) => `${xFor(i).toFixed(1)},${yFor(pt.value).toFixed(1)}`),
+                      `${xFor(seriesPoints.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`,
+                    ].join(' ')}
+                  />
+
+                  {/* Trend line */}
+                  <polyline
+                    fill="none"
+                    stroke={activeSev.color}
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={seriesPoints
+                      .map((pt, i) => `${xFor(i).toFixed(1)},${yFor(pt.value).toFixed(1)}`)
+                      .join(' ')}
+                  />
+
+                  {/* Highlighted active/peak dot */}
+                  {activePoint && (
+                    <circle
+                      cx={xFor(activePointIdx)}
+                      cy={yFor(activePoint.value)}
+                      r="4.5"
+                      fill={activeSev.color}
+                      stroke="var(--bg-card)"
+                      strokeWidth="1.8"
+                    />
+                  )}
+
+                  {/* Interactive hit columns */}
+                  {seriesPoints.map((pt, i) => {
+                    const colW = plotW / Math.max(1, seriesPoints.length - 1);
+                    return (
+                      <rect
+                        key={pt.time}
+                        x={xFor(i) - colW / 2}
+                        y={padT}
+                        width={colW}
+                        height={plotH + padB}
+                        fill="transparent"
+                        className="cursor-pointer"
+                        onClick={() => setHoverIdx(i)}
+                        onMouseEnter={() => setHoverIdx(i)}
+                      />
+                    );
+                  })}
+                </svg>
+              </div>
             </div>
           </DisclosurePanel>
         </Disclosure>

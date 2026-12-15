@@ -25,6 +25,7 @@ interface OpenMeteoAirQualityResponse {
     ozone?: Array<number | null>;
     pm2_5?: Array<number | null>;
     pm10?: Array<number | null>;
+    nitrogen_dioxide?: Array<number | null>;
     uv_index?: Array<number | null>;
   };
 }
@@ -52,7 +53,7 @@ export async function fetchAirQuality(lat: number, lon: number): Promise<AirQual
       'olive_pollen',
       'ragweed_pollen',
     ].join(','),
-    hourly: ['european_aqi', 'us_aqi', 'ozone', 'pm2_5', 'pm10', 'uv_index'].join(','),
+    hourly: ['european_aqi', 'us_aqi', 'ozone', 'pm2_5', 'pm10', 'nitrogen_dioxide', 'uv_index'].join(','),
   });
 
   const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params.toString()}`);
@@ -71,6 +72,7 @@ export async function fetchAirQuality(lat: number, lon: number): Promise<AirQual
     ozone: h?.ozone?.[idx] ?? null,
     pm25: h?.pm2_5?.[idx] ?? null,
     pm10: h?.pm10?.[idx] ?? null,
+    no2: h?.nitrogen_dioxide?.[idx] ?? null,
     uvIndex: h?.uv_index?.[idx] ?? null,
   }));
 

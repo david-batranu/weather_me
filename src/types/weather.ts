@@ -115,6 +115,7 @@ export interface AirQualityHourlyPoint {
   ozone: number | null;
   pm25: number | null;
   pm10: number | null;
+  no2?: number | null;
   uvIndex: number | null;
 }
 

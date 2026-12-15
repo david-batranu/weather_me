@@ -42,7 +42,7 @@ export function getAqiSeverity(
     if (val <= 40) return { label: str.aqiFair, color: '#58A6C8', pct };
     if (val <= 60) return { label: str.aqiModerate, color: '#F2C14E', pct };
     if (val <= 80) return { label: str.aqiPoor, color: '#C96A53', pct };
-    return { label: str.aqiVeryPoor, color: '#DC2626', pct };
+    return { label: str.aqiVeryPoorShort, color: '#DC2626', pct };
   }
   if (val <= 50) return { label: str.aqiGood, color: '#7DA67B', pct };
   if (val <= 100) return { label: str.aqiModerate, color: '#F2C14E', pct };
