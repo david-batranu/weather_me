@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronUp, CloudRain, Droplets, Layers, Sun, Wind } from 'lucide-react';
+import type { AggregatedForecast, UserSettings } from '../../types/weather';
+import { getWeatherInfo } from '../../services/providers/wmo';
+import { formatTemp, formatWind } from '../../utils/format';
+import { WeatherIcon } from './WeatherIcon';
+
+interface CurrentHeroProps {
+  forecast: AggregatedForecast;
+  settings: UserSettings;
+  uvIndex?: number | null;
+}
+
+function getUvCategory(uv: number): string {
+  if (uv < 3) return 'Low';
+  if (uv < 6) return 'Mod';
+  if (uv < 8) return 'High';
+  return 'Very High';
+}
+
+export function CurrentHero({ forecast, settings, uvIndex }: CurrentHeroProps) {
+  const [showSources, setShowSources] = useState(false);
+  const { current, sources, agreement, tempSpread, daily } = forecast;
+  const info = getWeatherInfo(current.weatherCode);
+  const today = daily[0];
+
+  const effectiveUv = uvIndex ?? today?.uvIndexMax ?? null;
+  const precipProb = today?.precipitationProbabilityMax ?? 0;
+
+  return (
+    <div className="flex flex-col justify-between bg-[var(--bg-inset)] p-5 lg:border-l-[1.5px] lg:border-[var(--border-ink)]">
+      <div>
+        {/* Big Temperature + Generous Weather Icon */}
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-5xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-6xl">
+              {formatTemp(current.temperature, settings.tempUnit)}
+              <span className="text-3xl font-bold sm:text-4xl">{settings.tempUnit}</span>
+            </div>
+            <p className="mt-1 text-base font-bold text-[var(--text-primary)]">
+              {info.label} · Feels like {formatTemp(current.apparentTemperature, settings.tempUnit)}
+            </p>
+            {today && (
+              <p className="mt-0.5 font-mono text-xs font-semibold text-[var(--text-secondary)]">
+                H: {formatTemp(today.tempMax, settings.tempUnit)} &nbsp; L:{' '}
+                {formatTemp(today.tempMin, settings.tempUnit)}
+              </p>
+            )}
+          </div>
+
+          <WeatherIcon
+            code={current.weatherCode}
+            isDay={settings.theme === 'light' && current.isDay}
+            className="h-16 w-16 shrink-0 sm:h-20 sm:w-20"
+          />
+        </div>
+
+        {/* Icon-Driven 2x2 Metrics Grid */}
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+            <CloudRain className="h-6 w-6 shrink-0 text-[var(--accent-primary)]" />
+            <div>
+              <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
+                {precipProb}%
+              </p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">Precipitation</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+            <Droplets className="h-6 w-6 shrink-0 text-[var(--accent-primary)]" />
+            <div>
+              <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
+                {current.humidity}%
+              </p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">Humidity</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+            <Wind className="h-6 w-6 shrink-0 text-[var(--text-secondary)]" />
+            <div>
+              <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
+                {formatWind(current.windSpeed, settings.windUnit)}
+              </p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">Wind</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3 shadow-[2px_2px_0_var(--shadow-ink)]">
+            <Sun className="h-6 w-6 shrink-0 text-[var(--accent-warm)]" />
+            <div>
+              <p className="text-base font-extrabold leading-tight text-[var(--text-primary)]">
+                {effectiveUv != null ? `${effectiveUv.toFixed(1)} ${getUvCategory(effectiveUv)}` : '—'}
+              </p>
+              <p className="text-[11px] font-medium text-[var(--text-secondary)]">UV Index</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Multi-Source Agreement Pill */}
+        <div className="mt-4 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setShowSources((v) => !v)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--accent-primary)] hover:text-white"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span>
+              {sources.length} sources · {formatTemp(tempSpread.min, settings.tempUnit)}–
+              {formatTemp(tempSpread.max, settings.tempUnit)}
+            </span>
+            {showSources ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+
+        {showSources && (
+          <div className="mt-3 rounded-xl border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-card)] p-3">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              Source Breakdown ({agreement} agreement)
+            </p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {sources.map((src) => (
+                <div
+                  key={src.sourceId}
+                  className="flex items-center justify-between rounded-lg border border-[var(--border-ink)]/40 bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-[var(--text-primary)]">{src.sourceName}</p>
+                    <p className="text-[10px] text-[var(--text-secondary)]">
+                      {getWeatherInfo(src.current.weatherCode).label} ·{' '}
+                      {formatWind(src.current.windSpeed, settings.windUnit)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <WeatherIcon code={src.current.weatherCode} isDay={src.current.isDay} className="h-5 w-5" />
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {formatTemp(src.current.temperature, settings.tempUnit)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
