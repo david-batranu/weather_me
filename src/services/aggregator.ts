@@ -142,8 +142,8 @@ export async function fetchAggregatedForecast(
       windSpeedMax: Number(mean(matching.map((m) => m.windSpeedMax)).toFixed(1)),
       uvIndexMax: uvs.length > 0 ? Number(mean(uvs).toFixed(1)) : undefined,
       humidityMean: hums.length > 0 ? Math.round(mean(hums)) : undefined,
-      sunrise: d.sunrise,
-      sunset: d.sunset,
+      sunrise: matching.find((m) => m.sunrise)?.sunrise ?? d.sunrise,
+      sunset: matching.find((m) => m.sunset)?.sunset ?? d.sunset,
       weatherCode: modeCode(matching.map((m) => m.weatherCode)),
     };
   });

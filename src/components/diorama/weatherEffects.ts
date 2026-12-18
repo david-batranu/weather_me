@@ -134,11 +134,12 @@ export function drawWeatherEffects(
   clouds: CloudPuff[],
   animate: boolean,
   inkColor: string,
+  hideCornerSun = false,
 ): void {
   const windPush = Math.min(2.5, windSpeed / 14);
 
   // Clear day warm sun in top-left corner with crisp rays
-  if ((category === 'clear' || category === 'partly-cloudy') && isDay) {
+  if (!hideCornerSun && (category === 'clear' || category === 'partly-cloudy') && isDay) {
     const sx = width * 0.12;
     const sy = 48;
     ctx.save();

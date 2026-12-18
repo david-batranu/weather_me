@@ -1,8 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { Sunrise, Sunset } from 'lucide-react';
 import { getStrings, type Lang } from '../../i18n/translations';
 import type { CurrentConditions, DioramaBuilding, DioramaPath, MicroMapScene, Point2D } from '../../types/weather';
 import { getWeatherInfo } from '../../services/providers/wmo';
 import { isoDepth, projectIso, type IsoConfig } from './projection';
+import {
+  computeSolarState,
+  drawSolarArcTrack,
+  drawSolarOrb,
+  formatDurationShort,
+  getSolarArcGeometry,
+} from './solarArc';
 import { createClouds, createParticles, drawWeatherEffects } from './weatherEffects';
 
 interface IsometricDioramaProps {
@@ -12,6 +20,9 @@ interface IsometricDioramaProps {
   locationName: string;
   theme: 'light' | 'dark';
   lang: Lang;
+  sunrise?: string;
+  sunset?: string;
+  timezone?: string;
   onToggleEcoMode?: () => void;
 }
 
@@ -227,6 +238,9 @@ export function IsometricDiorama({
   locationName,
   theme,
   lang,
+  sunrise,
+  sunset,
+  timezone,
   onToggleEcoMode,
 }: IsometricDioramaProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -235,6 +249,10 @@ export function IsometricDiorama({
 
   const weatherInfo = getWeatherInfo(current.weatherCode);
   const isLightMode = theme === 'light';
+  const solar = useMemo(
+    () => computeSolarState(sunrise, sunset, timezone, current.time),
+    [sunrise, sunset, timezone, current.time],
+  );
   const isSnowy = weatherInfo.category === 'snow' || current.temperature <= 0;
   const isRainy =
     weatherInfo.category === 'rain' ||
@@ -350,14 +368,21 @@ export function IsometricDiorama({
           const sy = ((i * 37) % (height * 0.32)) + 12;
           ctx.fillRect(sx, sy, 1.5, 1.5);
         }
-        ctx.fillStyle = '#F2C14E';
-        ctx.beginPath();
-        ctx.arc(width * 0.86, 54, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#131922';
-        ctx.beginPath();
-        ctx.arc(width * 0.86 + 5, 51, 11, 0, Math.PI * 2);
-        ctx.fill();
+        if (!solar) {
+          ctx.fillStyle = '#F2C14E';
+          ctx.beginPath();
+          ctx.arc(width * 0.86, 54, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#131922';
+          ctx.beginPath();
+          ctx.arc(width * 0.86 + 5, 51, 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const solarGeom = solar ? getSolarArcGeometry(width, cfg.centerX, cfg.centerY, rx, ry) : null;
+      if (solar && solarGeom) {
+        drawSolarArcTrack(ctx, solarGeom, solar, isLightMode, INK);
       }
 
       // 2. Outer 50m measurement ring & ground shadow
@@ -950,7 +975,11 @@ export function IsometricDiorama({
         }
       }
 
-      // 8. Stylized vector weather overlay
+      // 8. Solar orb & stylized vector weather overlay
+      if (solar && solarGeom) {
+        drawSolarOrb(ctx, solarGeom, solar, timeSec, !ecoMode, INK);
+      }
+
       drawWeatherEffects(
         ctx,
         width,
@@ -963,6 +992,7 @@ export function IsometricDiorama({
         clouds,
         !ecoMode,
         INK,
+        Boolean(solar),
       );
     };
 
@@ -985,7 +1015,7 @@ export function IsometricDiorama({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
     };
-  }, [scene, current, ecoMode, weatherInfo.category, isSnowy, isRainy, isLightMode, lang, str.radiusBoundary]);
+  }, [scene, current, ecoMode, weatherInfo.category, isSnowy, isRainy, isLightMode, lang, str.radiusBoundary, solar]);
 
   const badgeLandmark =
     lang === 'ro' && scene?.landmarkNameRo ? scene.landmarkNameRo : scene?.landmarkName;
@@ -1027,6 +1057,38 @@ export function IsometricDiorama({
           </button>
         )}
       </div>
+
+      {solar && (
+        <div className="flex items-center justify-between gap-2 border-t-[1.5px] border-[var(--border-ink)]/20 bg-[var(--bg-card)]/75 px-3.5 py-2 text-xs backdrop-blur-xs">
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
+              solar.nextEvent === 'sunrise'
+                ? 'bg-[#F5C242]/20 text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            <Sunrise className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+            <span className="font-mono font-medium">{solar.sunriseLabel}</span>
+          </div>
+
+          <span className="rounded-full border border-[var(--border-ink)]/30 bg-[var(--bg-inset)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
+            {solar.nextEvent === 'sunset'
+              ? str.sunsetIn(formatDurationShort(solar.minutesToNextEvent))
+              : str.sunriseIn(formatDurationShort(solar.minutesToNextEvent))}
+          </span>
+
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
+              solar.nextEvent === 'sunset'
+                ? 'bg-[#FB923C]/20 text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            <span className="font-mono font-medium">{solar.sunsetLabel}</span>
+            <Sunset className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

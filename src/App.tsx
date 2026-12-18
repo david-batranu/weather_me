@@ -568,6 +568,9 @@ export function App() {
                     locationName={activeCityName}
                     theme={resolvedTheme}
                     lang={settings.language}
+                    sunrise={activeForecast.daily[0]?.sunrise}
+                    sunset={activeForecast.daily[0]?.sunset}
+                    timezone={activeForecast.timezone}
                     onToggleEcoMode={() =>
                       handleSettingsChange({ ...settings, ecoMode: !settings.ecoMode })
                     }
